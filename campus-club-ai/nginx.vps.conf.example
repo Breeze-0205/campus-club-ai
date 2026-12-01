@@ -1,0 +1,34 @@
+# ============================================================================
+# VPS Nginx 反向代理参考配置（/etc/nginx/conf.d/campus_club.conf）
+# 场景：Dify 跑在 dify.your-domain.com，你的社团网站跑在 club.your-domain.com (转发至 127.0.0.1:8000)
+# ============================================================================
+
+server {
+    listen 80;
+    server_name club.your-domain.com;
+
+    # 1. AI 推荐对话 SSE 流式接口（必须关闭 Nginx 缓冲，否则会卡顿十秒才一次性蹦字！）
+    location /api/ai/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+        proxy_buffering off;
+        proxy_cache off;
+        chunked_transfer_encoding on;
+        proxy_read_timeout 300s;
+    }
+
+    # 2. 常规 REST API 与前端静态资源
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

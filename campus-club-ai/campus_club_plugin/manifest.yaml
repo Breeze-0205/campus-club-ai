@@ -1,0 +1,31 @@
+version: 0.0.1
+type: plugin
+author: campus_dev
+name: campus_club_suite
+label:
+  en_US: Campus Club Smart Suite
+  zh_Hans: 校园社团智能推荐套件
+description:
+  en_US: Schedule conflict checker, multi-factor club match scorer, and registration tool for campus club recommendation agents.
+  zh_Hans: 提供学生课表冲突精确检测、社团多维加权打分与一键预报名能力的社团推荐专用插件。
+icon: icon.svg
+resource:
+  memory: 134217728
+  permission:
+    tool:
+      enabled: true
+    storage:
+      enabled: false
+plugins:
+  tools:
+    - provider/campus_club.yaml
+meta:
+  version: 0.0.1
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main
+created_at: "2026-11-23T00:00:00Z"

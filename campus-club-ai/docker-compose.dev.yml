@@ -1,0 +1,25 @@
+services:
+  club-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: campus-club-dev
+    restart: unless-stopped
+    ports:
+      # 避开 Dify 默认占用的 80/443 端口，开发期暴露 8000 端口
+      - "8000:8000"
+    env_file:
+      - ./campus_club_backend/.env
+    environment:
+      # 将 SQLite 数据库存放在持久化挂载目录，重启容器不丢数据
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////workspace/data/campus_clubs.db}
+      # 若 Dify 跑在同一台 VPS 的宿主机 80 端口，可通过 host.docker.internal 访问 Dify API
+      - DIFY_BASE_URL=${DIFY_BASE_URL:-http://host.docker.internal/v1}
+    volumes:
+      # 实时挂载前后端代码：在 VS Code Remote-SSH 修改文件后自动热重载，无需重新 build！
+      - ./campus_club_backend:/workspace/campus_club_backend
+      - ./campus_club_frontend:/workspace/campus_club_frontend
+      - ./data:/workspace/data
+    extra_hosts:
+      # 打通 Linux Docker 容器访问 VPS 宿主机的通道
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>百团招新 · 校园社团智能推荐与报名门户</title>
+  <meta name="description" content="结合学生专业、课表空闲时间与兴趣偏好的校园社团浏览、AI 智能推荐与在线预报名门户网站。" />
+  <link rel="stylesheet" href="./index.css" />
+</head>
+<body>
+  <!-- Top Site Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3L2 8l10 5 10-5-10-5z"/>
+            <path d="M6 10.5v5.5c0 2.2 2.7 4 6 4s6-1.8 6-4v-5.5"/>
+          </svg>
+        </span>
+        <div>
+          <div class="brand-title">百团招新 · 校园社团中心</div>
+          <div class="brand-subtitle">FastAPI + Dify Agent 实时联调门户</div>
+        </div>
+      </div>
+
+      <nav class="primary-nav" aria-label="主导航">
+        <button id="nav-tab-directory" class="nav-tab is-active" type="button">社团广场</button>
+        <button id="nav-tab-applications" class="nav-tab" type="button">
+          我的招新投递
+          <span id="nav-app-count" class="count-badge">0</span>
+        </button>
+      </nav>
+
+      <div class="student-bar">
+        <span id="student-summary-label">大一 · 计算机科学与技术（主校区）</span>
+        <button id="edit-profile-btn" class="profile-trigger" type="button">
+          修改学生画像 / 课表上下文
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Primary Content Area -->
+    <section aria-labelledby="portal-main-heading">
+      <div class="portal-hero">
+        <h1 id="portal-main-heading">找到真正契合你课表与热爱的校园社团</h1>
+        <p>浏览全校在招社团实时名额，或在右侧向 <strong>Dify 社团智能推荐顾问</strong> 描述你的空闲时间，一键完成报名投递。</p>
+      </div>
+
+      <!-- View 1: Club Directory -->
+      <div id="view-directory">
+        <div class="filter-toolbar">
+          <div id="category-filter-group" class="category-pills" role="group" aria-label="按社团类别筛选">
+            <button class="filter-pill is-active" data-category="" type="button">全部社团</button>
+            <button class="filter-pill" data-category="科技学术" type="button">科技学术</button>
+            <button class="filter-pill" data-category="兴趣社交" type="button">兴趣社交</button>
+            <button class="filter-pill" data-category="文艺展演" type="button">文艺展演</button>
+            <button class="filter-pill" data-category="公益志愿" type="button">公益志愿</button>
+          </div>
+
+          <div class="filter-right">
+            <select id="campus-filter-select" class="select-control" aria-label="按校区筛选">
+              <option value="">全部校区</option>
+              <option value="主校区">主校区</option>
+              <option value="东校区">东校区</option>
+            </select>
+            <input id="club-search-input" class="input-control" type="search" placeholder="搜索社团或标签…" aria-label="搜索社团" />
+          </div>
+        </div>
+
+        <div id="clubs-grid-container" class="clubs-grid" aria-live="polite"></div>
+      </div>
+
+      <!-- View 2: Student Applications -->
+      <div id="view-applications" class="is-hidden">
+        <div id="applications-list-container" class="applications-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Right Sticky AI Recommendation Advisor (Dify SSE BFF Integration) -->
+    <aside id="ai-advisor-panel" class="advisor-aside" aria-label="AI 社团智能推荐顾问">
+      <div class="advisor-header">
+        <div>
+          <div class="advisor-title">AI 社团智能推荐顾问</div>
+          <div class="advisor-caption">自动带入登录学号与课表 · 支持卡片内直投</div>
+        </div>
+        <button id="new-chat-btn" class="btn btn-outline" type="button">新对话</button>
+      </div>
+
+      <div id="chat-messages-list" class="chat-messages"></div>
+
+      <form id="chat-composer-form" class="chat-composer">
+        <div class="composer-row">
+          <textarea
+            id="chat-query-input"
+            class="composer-textarea"
+            placeholder="输入空闲时间或兴趣（如：周三下午有课，推荐竞赛社团）…"
+            rows="1"
+          ></textarea>
+          <button id="chat-send-btn" class="btn btn-primary" type="submit">发送</button>
+          <button id="chat-stop-btn" class="btn btn-outline is-hidden" type="button">停止</button>
+        </div>
+      </form>
+    </aside>
+  </main>
+
+  <!-- Modal 1: Club Detail & Quick Apply -->
+  <div id="club-modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="club-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="club-modal-title" class="modal-title">社团详情与预报名</h2>
+        <button id="close-club-modal-btn" class="btn btn-outline" type="button">关闭</button>
+      </div>
+      <div id="club-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Edit Student Context (Passed to Dify Inputs) -->
+  <div id="profile-modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="profile-modal-title" class="modal-title">当前登录学生上下文（自动注入 Dify Inputs）</h2>
+        <button id="close-profile-modal-btn" class="btn btn-outline" type="button">关闭</button>
+      </div>
+      <form id="profile-edit-form">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="profile-student-id">学号 (`user` 唯一标识)</label>
+            <input id="profile-student-id" class="input-control" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="profile-grade">年级 (`inputs.grade`)</label>
+            <input id="profile-grade" class="input-control" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="profile-major">专业 (`inputs.major`)</label>
+            <input id="profile-major" class="input-control" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="profile-campus">所在校区 (`inputs.campus`)</label>
+            <select id="profile-campus" class="select-control">
+              <option value="主校区">主校区</option>
+              <option value="东校区">东校区</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="profile-free-time">每周空闲时段 (`inputs.free_time`)</label>
+            <input id="profile-free-time" class="input-control" type="text" placeholder="如：周日晚, 周六全天" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+          <button class="btn btn-primary" type="submit">保存并同步上下文</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="toast-banner" class="toast-container is-hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

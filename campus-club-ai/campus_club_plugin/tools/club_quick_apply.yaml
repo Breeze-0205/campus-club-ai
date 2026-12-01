@@ -1,0 +1,41 @@
+identity:
+  name: club_quick_apply
+  author: campus_dev
+  label:
+    en_US: Submit Club Pre-Application
+    zh_Hans: 提交社团预报名意向单
+  description:
+    human:
+      en_US: Submits a student's club pre-application form to the campus Web backend.
+      zh_Hans: 当学生确认想加入某个社团时，直接向校园社团网站后端提交预报名意向单。
+    llm: >
+      Call this tool ONLY when the student explicitly confirms they want to apply/register for a specific club.
+      Requires `club_id`, `student_identifier`, and `intro_note`.
+parameters:
+  - name: club_id
+    type: string
+    required: true
+    label:
+      en_US: Club ID
+      zh_Hans: 目标社团 ID
+    llm_description: Unique identifier of the club (e.g. "club_robo_001").
+    form: llm
+  - name: student_identifier
+    type: string
+    required: true
+    label:
+      en_US: Student ID or Name
+      zh_Hans: 学生学号或姓名
+    llm_description: The student's ID or name provided in conversation or system context.
+    form: llm
+  - name: intro_note
+    type: string
+    required: true
+    label:
+      en_US: Application Note
+      zh_Hans: 报名意向说明
+    llm_description: Short summary of the student's interest, skills, and available time for the club leader.
+    form: llm
+extra:
+  python:
+    source: tools/club_quick_apply.py

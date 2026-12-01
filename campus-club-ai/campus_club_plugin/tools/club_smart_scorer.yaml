@@ -1,0 +1,63 @@
+identity:
+  name: club_smart_scorer
+  author: campus_dev
+  label:
+    en_US: Club Schedule & Match Scorer
+    zh_Hans: 社团课表冲突检测与多维匹配打分
+  description:
+    human:
+      en_US: Filters out clubs conflicting with student busy class slots and calculates multi-factor match scores.
+      zh_Hans: 精确比对学生有课/忙碌时段与社团固定活动时间，排除时间冲突并计算多维推荐匹配分。
+    llm: >
+      Use this tool whenever recommending campus clubs to a student. Pass the student's interest keywords,
+      busy class schedule slots (e.g. "周三下午, 周五晚"), campus name, and whether they are a beginner.
+      Returns conflict-free ranked clubs with deterministic match scores and remaining quotas.
+parameters:
+  - name: interest_keywords
+    type: string
+    required: true
+    label:
+      en_US: Interest Keywords
+      zh_Hans: 兴趣关键词 (逗号分隔)
+    human_description:
+      en_US: Student interests or goals, separated by commas.
+      zh_Hans: 学生的兴趣标签或目标，例如「编程,机器人,竞赛,交友」
+    llm_description: Comma-separated keywords describing the student's interests, major skills, or goals (e.g. "机器人,算法,竞赛,桌游").
+    form: llm
+  - name: busy_slots
+    type: string
+    required: false
+    label:
+      en_US: Busy Class Slots
+      zh_Hans: 有课/忙碌时段
+    human_description:
+      en_US: Time slots when the student has classes and CANNOT attend club meetings.
+      zh_Hans: 学生有课或忙碌的时间段，例如「周二晚, 周四下午」
+    llm_description: Comma-separated busy time slots when the student cannot attend club activities (e.g. "周三下午,周五晚"). Leave empty if unknown.
+    form: llm
+  - name: campus
+    type: string
+    required: false
+    label:
+      en_US: Campus
+      zh_Hans: 所在校区
+    human_description:
+      en_US: Student campus name for location matching.
+      zh_Hans: 学生所在校区（如：主校区、东校区）
+    llm_description: Campus name of the student (e.g. "主校区" or "东校区").
+    form: llm
+  - name: beginner_only
+    type: boolean
+    required: false
+    default: false
+    label:
+      en_US: Prefer Beginner-Friendly Clubs
+      zh_Hans: 优先零基础友好社团
+    human_description:
+      en_US: Whether the student explicitly asks for beginner-friendly clubs.
+      zh_Hans: 学生是否希望零基础友好
+    llm_description: Set true if the student mentions having zero prior experience or being a beginner.
+    form: llm
+extra:
+  python:
+    source: tools/club_smart_scorer.py

@@ -1,0 +1,42 @@
+identity:
+  author: campus_dev
+  name: campus_club
+  label:
+    en_US: Campus Club Smart Suite
+    zh_Hans: 校园社团智能推荐套件
+  description:
+    en_US: Connect to campus club backend or run built-in schedule conflict & recommendation scoring algorithms.
+    zh_Hans: 连接校园社团业务后端，提供课表冲突精确检测、多维加权推荐打分与一键预报名工具。
+  icon: icon.svg
+  tags:
+    - education
+    - productivity
+credentials_for_provider:
+  backend_base_url:
+    type: text-input
+    required: true
+    default: mock
+    label:
+      en_US: Web Backend Base URL
+      zh_Hans: 社团网站后端地址 (填 mock 可直接本地体验)
+    placeholder:
+      en_US: mock or http://host.docker.internal:8080
+      zh_Hans: 开发初期填 mock；联调填 http://host.docker.internal:8080
+    help:
+      en_US: Enter 'mock' to test immediately with built-in sample clubs, or your Web API base URL.
+      zh_Hans: 尚未写好后端时填 mock 即可立刻调试；上线后改为你的网站后端地址。
+  backend_api_key:
+    type: secret-input
+    required: false
+    label:
+      en_US: Internal API Key
+      zh_Hans: 后端内部鉴权密钥 (选填)
+    placeholder:
+      en_US: Optional Bearer secret for backend authentication
+      zh_Hans: 用于校验请求来自 Dify 插件的内部密钥
+tools:
+  - tools/club_smart_scorer.yaml
+  - tools/club_quick_apply.yaml
+extra:
+  python:
+    source: provider/campus_club.py
