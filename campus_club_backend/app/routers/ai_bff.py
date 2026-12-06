@@ -58,14 +58,14 @@ async def _mock_dify_sse_stream(req: ChatStreamRequest) -> AsyncGenerator[str, N
     await asyncio.sleep(0.08)
 
     chunks = [
-        f"同学你好！结合你 **{req.student.major}**（{req.student.campus}）的背景，我为你筛选了无时间冲突的 Top 2 核心匹配 + 1 个跨界社团：\n\n",
-        "1. **机器人科技创新战队（匹配度 96%）**：非常适合计算机与工科同学组队参加全国大赛，零基础设有电控/算法培训营。\n",
-        "2. **ACM 算法与程序设计协会（匹配度 92%）**：周日晚集中训练，不占用工作日课余时间。\n",
-        "3. **迷雾推理桌游社（匹配度 85% · 跨界破冰）**：周五晚轻松约局，社恐友好。\n\n",
+        f"同学你好！结合你 **{req.student.major}**（{req.student.campus}）的背景，我为你从北邮 127 个注册社团中筛选了 Top 2 核心匹配 + 1 个跨界破冰社团：\n\n",
+        "1. **IR机器人社团（匹配度 96%）**：西土城路与沙河双校区覆盖，聚焦机器人技术研讨、制作培训与科创竞赛备赛。\n",
+        "2. **周行算法爱好者协会（匹配度 92%）**：专注算法研究与竞赛实践，适合计算机及理工科同学组队打比赛。\n",
+        "3. **德馨桌游社（匹配度 86% · 跨界破冰）**：轻松社交、同好聚会，适合课余解压结交新朋友。\n\n",
         "```club-cards\n"
-        '[{"club_id":"club_robo_001","name":"机器人科技创新战队","match":96,"category":"科技学术","quota_status":"招新中"},'
-        '{"club_id":"club_acm_002","name":"ACM 算法与程序设计协会","match":92,"category":"科技学术","quota_status":"招新中"},'
-        '{"club_id":"club_boardgame_003","name":"迷雾推理桌游社","match":85,"category":"兴趣社交","quota_status":"招新中"}]\n'
+        '[{"club_id":"bupt_club_010","name":"IR机器人社团","match":96,"category":"科技学术","quota_status":"招新中"},'
+        '{"club_id":"bupt_club_123","name":"周行算法爱好者协会","match":92,"category":"科技学术","quota_status":"招新中"},'
+        '{"club_id":"bupt_club_028","name":"德馨桌游社","match":86,"category":"兴趣社交","quota_status":"招新中"}]\n'
         "```",
     ]
     for piece in chunks:
