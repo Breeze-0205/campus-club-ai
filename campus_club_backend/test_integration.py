@@ -24,19 +24,19 @@ def run_tests() -> None:
         assert r_health.status_code == 200
         assert r_health.json()["status"] == "ok"
 
-        # 2. Dify 插件拉取全量社团数据
+        # 2. Dify 插件拉取全量社团数据（应包含全部 127 个北邮真实社团）
         r_clubs = client.get("/api/dify-tools/clubs", headers=auth_headers)
         assert r_clubs.status_code == 200
         clubs = r_clubs.json()["clubs"]
-        assert len(clubs) >= 5
-        robo = next(c for c in clubs if c["club_id"] == "club_robo_001")
+        assert len(clubs) == 127, f"Expected 127 BUPT clubs, got {len(clubs)}"
+        robo = next(c for c in clubs if c["club_id"] == "bupt_club_010")
         initial_quota = robo["remaining_quota"]
 
         # 3. Dify 插件提交报名意向单 -> 扣减名额 + 防重复投递
         r_apply1 = client.post(
             "/api/dify-tools/clubs/apply",
             headers=auth_headers,
-            json={"club_id": "club_robo_001", "student_id": "20260188", "reason": "熟悉嵌入式与C++"},
+            json={"club_id": "bupt_club_010", "student_id": "20260188", "reason": "熟悉嵌入式与C++"},
         )
         assert r_apply1.status_code == 200, r_apply1.text
         data1 = r_apply1.json()
@@ -47,7 +47,7 @@ def run_tests() -> None:
         r_apply2 = client.post(
             "/api/dify-tools/clubs/apply",
             headers=auth_headers,
-            json={"club_id": "club_robo_001", "student_id": "20260188", "reason": "再次提交"},
+            json={"club_id": "bupt_club_010", "student_id": "20260188", "reason": "再次提交"},
         )
         assert r_apply2.status_code == 200
         assert r_apply2.json()["status"] == "already_applied"
@@ -71,7 +71,7 @@ def run_tests() -> None:
                     "student_id": "20260188",
                     "grade": "大一",
                     "major": "计算机科学与技术",
-                    "campus": "主校区",
+                    "campus": "沙河校区",
                     "free_time": "周六全天",
                 },
             },

@@ -19,8 +19,8 @@
           </svg>
         </span>
         <div>
-          <div class="brand-title">百团招新 · 校园社团中心</div>
-          <div class="brand-subtitle">FastAPI + Dify Agent 实时联调门户</div>
+          <div class="brand-title">社团同行站 · 北邮社团智能推荐中心</div>
+          <div class="brand-subtitle">已收录北京邮电大学 127 个注册社团 · FastAPI + Dify 联调门户</div>
         </div>
       </div>
 
@@ -33,7 +33,7 @@
       </nav>
 
       <div class="student-bar">
-        <span id="student-summary-label">大一 · 计算机科学与技术（主校区）</span>
+        <span id="student-summary-label">大一 · 计算机科学与技术（沙河校区）</span>
         <button id="edit-profile-btn" class="profile-trigger" type="button">
           修改学生画像 / 课表上下文
         </button>
@@ -46,8 +46,8 @@
     <!-- Left Primary Content Area -->
     <section aria-labelledby="portal-main-heading">
       <div class="portal-hero">
-        <h1 id="portal-main-heading">找到真正契合你课表与热爱的校园社团</h1>
-        <p>浏览全校在招社团实时名额，或在右侧向 <strong>Dify 社团智能推荐顾问</strong> 描述你的空闲时间，一键完成报名投递。</p>
+        <h1 id="portal-main-heading">找到真正契合你兴趣、时间与社交节奏的北邮社团</h1>
+        <p>浏览全校 <strong>127 个在招社团</strong> 实时信息，或在右侧向 <strong>Dify 社团智能推荐顾问</strong> 描述你的空闲时间与偏好，一键完成报名投递。</p>
       </div>
 
       <!-- View 1: Club Directory -->
@@ -56,18 +56,20 @@
           <div id="category-filter-group" class="category-pills" role="group" aria-label="按社团类别筛选">
             <button class="filter-pill is-active" data-category="" type="button">全部社团</button>
             <button class="filter-pill" data-category="科技学术" type="button">科技学术</button>
-            <button class="filter-pill" data-category="兴趣社交" type="button">兴趣社交</button>
+            <button class="filter-pill" data-category="体育运动" type="button">体育运动</button>
             <button class="filter-pill" data-category="文艺展演" type="button">文艺展演</button>
+            <button class="filter-pill" data-category="兴趣社交" type="button">兴趣社交</button>
             <button class="filter-pill" data-category="公益志愿" type="button">公益志愿</button>
+            <button class="filter-pill" data-category="思想实践" type="button">思想实践</button>
           </div>
 
           <div class="filter-right">
             <select id="campus-filter-select" class="select-control" aria-label="按校区筛选">
               <option value="">全部校区</option>
-              <option value="主校区">主校区</option>
-              <option value="东校区">东校区</option>
+              <option value="沙河校区">沙河校区</option>
+              <option value="西土城路校区">西土城路校区</option>
             </select>
-            <input id="club-search-input" class="input-control" type="search" placeholder="搜索社团或标签…" aria-label="搜索社团" />
+            <input id="club-search-input" class="input-control" type="search" placeholder="搜索社团名、简介或标签…" aria-label="搜索社团" />
           </div>
         </div>
 
@@ -142,8 +144,8 @@
           <div class="form-field">
             <label for="profile-campus">所在校区 (`inputs.campus`)</label>
             <select id="profile-campus" class="select-control">
-              <option value="主校区">主校区</option>
-              <option value="东校区">东校区</option>
+              <option value="沙河校区">沙河校区</option>
+              <option value="西土城路校区">西土城路校区</option>
             </select>
           </div>
           <div class="form-field">
