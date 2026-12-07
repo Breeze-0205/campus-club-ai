@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import verify_dify_plugin_secret
 from app.models import Club, ClubApplication
-from app.schemas import ClubApplyIn, ClubApplyOut, ClubPluginItem
+from app.schemas import ClubApplyIn, ClubApplyOut, ClubCancelIn, ClubCancelOut, ClubPluginItem
 
 router = APIRouter(dependencies=[Depends(verify_dify_plugin_secret)])
 
@@ -62,6 +62,40 @@ def submit_application_core(db: Session, payload: ClubApplyIn, source: str) -> C
     )
 
 
+def cancel_application_core(db: Session, club_id: str, student_id: str) -> ClubCancelOut:
+    """统一的原子取消报名逻辑（删除预报名记录并自动回补社团剩余名额）。"""
+    existing = db.scalar(
+        select(ClubApplication).where(
+            ClubApplication.club_id == club_id,
+            ClubApplication.student_id == student_id,
+        )
+    )
+    if not existing:
+        raise HTTPException(status_code=404, detail="未找到该社团的预报名记录，可能已取消")
+
+    old_ticket_no = existing.application_no
+    club = db.get(Club, club_id)
+    if club:
+        club.remaining_quota += 1
+
+    db.delete(existing)
+    db.commit()
+    if club:
+        db.refresh(club)
+
+    club_name = club.name if club else club_id
+    remaining_quota = club.remaining_quota if club else 0
+    return ClubCancelOut(
+        status="cancelled",
+        application_no=old_ticket_no,
+        club_id=club_id,
+        club_name=club_name,
+        student_id=student_id,
+        remaining_quota=remaining_quota,
+        message=f"已取消【{club_name}】的预报名（原单号：{old_ticket_no}），名额已释放。",
+    )
+
+
 @router.get("/api/health", summary="Dify 插件凭据连通性健康检查")
 def plugin_health_check() -> dict[str, str]:
     """对应 campus_club_plugin/provider/campus_club.py 中的 _validate_credentials 校验接口。"""
@@ -96,3 +130,8 @@ def get_single_club_quota(
 def apply_club_from_dify(payload: ClubApplyIn, db: Session = Depends(get_db)) -> ClubApplyOut:
     """对应 ClubQuickApplyTool._invoke() 调用的报名写入接口。"""
     return submit_application_core(db=db, payload=payload, source="dify_agent")
+
+
+@router.post("/api/dify-tools/clubs/cancel", response_model=ClubCancelOut, summary="供 Dify 插件取消预报名意向单")
+def cancel_club_from_dify(payload: ClubCancelIn, db: Session = Depends(get_db)) -> ClubCancelOut:
+    return cancel_application_core(db=db, club_id=payload.club_id, student_id=payload.student_id)

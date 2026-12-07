@@ -56,6 +56,21 @@ class ClubApplyOut(BaseModel):
     next_step: str
 
 
+class ClubCancelIn(BaseModel):
+    club_id: str = Field(..., description="要取消报名的目标社团唯一 ID，如 bupt_club_010")
+    student_id: str = Field(..., description="学生学号或唯一标识")
+
+
+class ClubCancelOut(BaseModel):
+    status: str
+    application_no: str
+    club_id: str
+    club_name: str
+    student_id: str
+    remaining_quota: int
+    message: str
+
+
 class ApplicationRecordOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
