@@ -91,6 +91,81 @@ def run_tests() -> None:
         assert r_sessions.status_code == 200
         assert len(r_sessions.json()) == 1
 
+        # 6. 验证 Dify Workflow 模式自动回退（not_chat_app -> /workflows/run）与多轮 inputs.query + inputs.history 注入
+        import httpx
+        from unittest.mock import patch
+        from app.config import settings
+
+        captured_wf_inputs: list[dict] = []
+
+        def mock_dify_handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path.endswith("/chat-messages"):
+                return httpx.Response(
+                    400,
+                    json={"code": "not_chat_app", "message": "App is a workflow app, please use /workflows/run"},
+                )
+            if request.url.path.endswith("/workflows/run"):
+                body = json.loads(request.content.decode("utf-8"))
+                captured_wf_inputs.append(body["inputs"])
+                sse_lines = [
+                    'data: {"event":"node_started","task_id":"t-100","workflow_run_id":"run-1","data":{"node_type":"knowledge-retrieval","title":"知识检索"}}',
+                    'data: {"event":"text_chunk","task_id":"t-100","workflow_run_id":"run-1","data":{"text":"为你推荐 **羽毛球协会**（体育运动）"}}',
+                    'data: {"event":"workflow_finished","task_id":"t-100","workflow_run_id":"run-1","data":{"status":"succeeded","outputs":{"text":"为你推荐 **羽毛球协会**（体育运动）"}}}',
+                ]
+                return httpx.Response(
+                    200,
+                    headers={"content-type": "text/event-stream"},
+                    content=("\n\n".join(sse_lines) + "\n\n").encode("utf-8"),
+                )
+            return httpx.Response(404)
+
+        mock_transport = httpx.MockTransport(mock_dify_handler)
+        orig_async_client = httpx.AsyncClient
+
+        def patched_async_client(*args, **kwargs):
+            kwargs["transport"] = mock_transport
+            return orig_async_client(*args, **kwargs)
+
+        old_key, old_mode = settings.dify_app_api_key, settings.dify_app_mode
+        settings.dify_app_api_key = "app-real-workflow-test-key"
+        settings.dify_app_mode = "auto"
+        try:
+            with patch("app.routers.ai_bff.httpx.AsyncClient", side_effect=patched_async_client):
+                # 第一轮：auto 模式自动识别 not_chat_app 并无缝切换至 /workflows/run
+                with client.stream(
+                    "POST",
+                    "/api/ai/club-chat",
+                    json={"query": "北邮有羽毛球社团吗？", "conversation_id": ""},
+                ) as wf_resp1:
+                    assert wf_resp1.status_code == 200
+                    evts1 = [
+                        json.loads(line.removeprefix("data:").strip())
+                        for line in wf_resp1.iter_lines()
+                        if line.startswith("data:")
+                    ]
+                wf_conv_id = evts1[-1]["conversation_id"]
+                assert wf_conv_id.startswith("wf-conv-")
+                assert any(e["event"] == "message" and "羽毛球协会" in e["answer"] for e in evts1)
+
+                # 第二轮：携带 wf_conv_id 追问，自动直达 /workflows/run 并注入上一轮 history
+                with client.stream(
+                    "POST",
+                    "/api/ai/club-chat",
+                    json={"query": "它零基础能加入吗？", "conversation_id": wf_conv_id},
+                ) as wf_resp2:
+                    assert wf_resp2.status_code == 200
+                    list(wf_resp2.iter_lines())
+
+            assert len(captured_wf_inputs) == 2
+            assert captured_wf_inputs[0]["query"] == "北邮有羽毛球社团吗？"
+            assert captured_wf_inputs[0]["history"] == ""
+            assert captured_wf_inputs[1]["query"] == "它零基础能加入吗？"
+            assert "北邮有羽毛球社团吗？" in captured_wf_inputs[1]["history"]
+            assert "羽毛球协会" in captured_wf_inputs[1]["history"]
+        finally:
+            settings.dify_app_api_key = old_key
+            settings.dify_app_mode = old_mode
+
     if os.path.exists("test_campus_clubs.db"):
         os.remove("test_campus_clubs.db")
     print("ALL_FASTAPI_INTEGRATION_TESTS_PASSED")

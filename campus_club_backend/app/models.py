@@ -58,3 +58,16 @@ class ChatSession(Base):
     dify_conversation_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(200), default="社团智能推荐咨询")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+
+class ChatMessageLog(Base):
+    """对话历史消息记录表（为 Dify Workflow 模式的 inputs.query + inputs.history 提供服务端多轮记忆）。"""
+
+    __tablename__ = "chat_message_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    conversation_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    student_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    user_query: Mapped[str] = mapped_column(Text, nullable=False)
+    assistant_answer: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
