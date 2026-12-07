@@ -3,35 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>社团同行站 · 北京邮电大学百团图鉴与 AI 智能匹配门户</title>
-  <meta name="description" content="收录北京邮电大学全部 127 个注册学生社团，融合兴趣偏好、课表时间与社交节奏的 Dify AI 智能推荐着陆页，支持在线一键预报名与随时取消报名。" />
+  <title>社团同行站 · 北京邮电大学九月百团特刊与 AI 智能匹配门户</title>
+  <meta name="description" content="北京邮电大学社团同行站：收录全校 127 个注册学生社团，融合兴趣偏好、课表节律与社交舒适度的多轮 AI 推荐着陆页，支持在线一键预报名与随时取消撤回。" />
   <link rel="stylesheet" href="./index.css" />
 </head>
 <body>
-  <!-- 1. Editorial Almanac Masthead -->
+  <!-- 1. Editorial Masthead -->
   <header class="site-masthead" id="top">
     <div class="masthead-inner">
-      <a href="#top" class="brand-lockup" aria-label="回到社团同行站顶部">
-        <span class="brand-seal" aria-hidden="true">邮</span>
+      <a href="#top" class="brand-lockup" aria-label="回到社团同行站页首">
+        <span class="orbital-emblem" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="8.5" stroke-opacity="0.45" />
+            <path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
         <div>
-          <div class="brand-name">社团同行站 · 百团博物志</div>
-          <div class="brand-edition">BUPT CLUB MONOGRAPH · VOL. 2025–2026</div>
+          <div class="brand-name">社团同行站</div>
+          <div class="brand-sub">BUPT AUTUMN RECRUITMENT · 127 CLUBS</div>
         </div>
       </a>
 
-      <nav class="masthead-nav" aria-label="页面功能区导航">
-        <a href="#hero-manifesto" class="nav-link" id="nav-link-hero">图鉴导览</a>
-        <a href="#ai-concierge-section" class="nav-link" id="nav-link-ai">AI 同行顾问</a>
-        <a href="#clubs-pavilion-section" class="nav-link" id="nav-link-clubs">百团名录功能区</a>
-        <a href="#applications-section" class="nav-link is-featured" id="nav-link-applications">
-          我的招新投递
-          <span id="nav-app-count" class="count-stamp">0</span>
+      <nav class="masthead-nav" aria-label="着陆页功能区导航">
+        <a href="#hero-manifesto" class="nav-link" id="nav-link-hero">九月导览</a>
+        <a href="#ai-concierge-section" class="nav-link" id="nav-link-ai">三维调谐 &amp; AI顾问</a>
+        <a href="#clubs-pavilion-section" class="nav-link" id="nav-link-clubs">百团名录</a>
+        <a href="#applications-section" class="nav-link is-passbook" id="nav-link-applications">
+          招新投递凭证
+          <span id="nav-app-count" class="count-orb">0</span>
         </a>
       </nav>
 
-      <div class="persona-bar">
+      <div>
         <button id="edit-profile-btn" class="persona-chip" type="button">
-          <span class="persona-chip-tag">画像</span>
+          <span class="persona-dot" aria-hidden="true"></span>
           <span id="student-summary-label">大一 · 计算机科学与技术 · 沙河校区</span>
         </button>
       </div>
@@ -39,81 +45,100 @@
   </header>
 
   <main>
-    <!-- 2. Asymmetric Broadsheet Hero Landing -->
-    <section id="hero-manifesto" class="hero-broadsheet" aria-labelledby="hero-main-heading">
+    <!-- 2. Hero Spread (3:2 Editorial Proportion) -->
+    <section id="hero-manifesto" class="hero-spread" aria-labelledby="hero-main-heading">
       <div class="page-shell hero-grid">
         <div>
-          <div class="editorial-dateline">
-            <span>MONOGRAPH NO. 01</span>
-            <span>·</span>
-            <span>北京邮电大学 · 兴趣 × 时间 × 社交三维匹配年鉴</span>
+          <div class="issue-dateline">
+            <span>SEPTEMBER SPECIAL ISSUE · 北京邮电大学百团招新特刊</span>
+            <span class="issue-season-tag">兴趣 × 时间 × 社交</span>
           </div>
 
           <h1 id="hero-main-heading" class="hero-headline">
-            在百廿七种热爱里，寻一处与你同频的北邮日常。
+            九月银杏风起时，在百廿七种热爱里找到同行的人。
           </h1>
 
-          <p class="hero-subcopy">
-            翻阅全校 <strong>127 个注册学生社团</strong> 的完整档案，或直接向接入 Dify 多轮检索工作流的智能顾问描述你的空闲时段与社交节奏。看中即可一键预报名，计划有变亦可随时撤回释放名额。
+          <p class="hero-lead">
+            从沙河的算法机房与绿茵草坪，到西土城路的暗房、琴房与公益课堂——我们将全校 <strong>127 个注册社团</strong> 整理为一册可随时检索与对话的同行指南。看中即可一键预报名，行程有变亦可随时取消并释放名额。
           </p>
 
-          <div class="hero-cta-row">
-            <button id="hero-cta-ai-btn" class="btn btn-primary btn-lg" type="button">
-              唤起 AI 智能匹配
+          <!-- Quick Campus Lifestyle Slices -->
+          <div class="slice-bar" aria-label="校园社团场景速选">
+            <span class="slice-bar-label">场景直达：</span>
+            <button class="slice-chip js-slice-filter" data-slice-cat="科技学术" data-slice-kw="" type="button">
+              硬核科创与竞赛
             </button>
-            <a href="#clubs-pavilion-section" id="hero-cta-clubs-btn" class="btn btn-outline btn-lg">
-              进入百团名录功能区
-            </a>
-            <button id="hero-random-draw-btn" class="btn btn-persimmon btn-lg" type="button">
-              随机偶遇一社
+            <button class="slice-chip js-slice-filter" data-slice-cat="体育运动" data-slice-kw="" type="button">
+              户外挥汗与球类
+            </button>
+            <button class="slice-chip js-slice-filter" data-slice-cat="文艺展演" data-slice-kw="" type="button">
+              乐队舞台与光影
+            </button>
+            <button class="slice-chip js-slice-filter" data-slice-cat="兴趣社交" data-slice-kw="" type="button">
+              轻松破冰与同好
             </button>
           </div>
 
-          <div class="monograph-ledger" aria-label="北邮社团收录统计">
-            <div class="ledger-cell">
-              <div class="ledger-num" id="stat-total-clubs">127</div>
-              <div class="ledger-caption">收录北邮注册社团</div>
+          <div class="hero-cta-row">
+            <button id="hero-cta-ai-btn" class="btn btn-primary btn-lg" type="button">
+              与 AI 同行顾问对话
+            </button>
+            <a href="#clubs-pavilion-section" id="hero-cta-clubs-btn" class="btn btn-outline btn-lg">
+              浏览百团名录功能区
+            </a>
+            <button id="hero-random-draw-btn" class="btn btn-ginkgo btn-lg" type="button">
+              转动偶遇罗盘
+            </button>
+          </div>
+
+          <div class="index-figures" aria-label="收录概览">
+            <div class="figure-col">
+              <div class="figure-val" id="stat-total-clubs">127</div>
+              <div class="figure-label">在册北邮学生社团</div>
             </div>
-            <div class="ledger-cell">
-              <div class="ledger-num">06</div>
-              <div class="ledger-caption">学科与兴趣门类</div>
+            <div class="figure-col">
+              <div class="figure-val">06</div>
+              <div class="figure-label">学科与兴趣门类</div>
             </div>
-            <div class="ledger-cell">
-              <div class="ledger-num">02</div>
-              <div class="ledger-caption">沙河 / 西土城路双校区</div>
+            <div class="figure-col">
+              <div class="figure-val">02</div>
+              <div class="figure-label">沙河 / 西土城路联动</div>
             </div>
-            <div class="ledger-cell">
-              <div class="ledger-num" id="stat-my-apps">0</div>
-              <div class="ledger-caption">当前已投递（支持随时取消）</div>
+            <div class="figure-col">
+              <div class="figure-val" id="stat-my-apps">0</div>
+              <div class="figure-label">已投递（随时可撤回）</div>
             </div>
           </div>
         </div>
 
-        <!-- Right Archival Risograph Print + Serendipity Specimen Slip -->
-        <div class="hero-plate-column">
-          <figure class="archival-plate" style="margin:0;">
+        <!-- Right Visual Stack: 3:2 Serigraph Print + Orbital Serendipity Compass -->
+        <div class="hero-visual-stack">
+          <figure class="serigraph-frame">
             <img
-              src="./assets/bupt_club_monograph.jpg"
-              alt="北京邮电大学社团同行站博物图鉴孔版印刷插画：折纸鸿雁、吉他、摄影机、圆规、羽毛球与手账"
-              class="archival-plate-img"
-              width="1200"
-              height="896"
+              src="./assets/bupt_autumn_indigo.jpg"
+              alt="北京邮电大学九月银杏与社团罗盘版画插画：折纸鸿雁、银杏叶、吉他、天文望远镜、精密齿轮与羽毛球"
+              class="serigraph-img"
+              width="1264"
+              height="848"
             />
-            <figcaption class="plate-caption-bar">
-              <span>PLATE I · 鸿雁百团孔版印画</span>
-              <span>CYPRESS &amp; PERSIMMON EDITION</span>
+            <figcaption class="serigraph-caption">
+              <span>AUTUMN SERIGRAPH · 银杏鸿雁同频图谱</span>
+              <span>INDIGO &amp; GINKGO EDITION</span>
             </figcaption>
           </figure>
 
-          <div id="serendipity-slip-card" class="serendipity-slip" aria-live="polite">
-            <div class="slip-header">
-              <span id="slip-code-label" class="slip-kicker">SPECIMEN DRAW · 随机社团手气签</span>
-              <button id="redraw-specimen-btn" class="btn btn-outline btn-sm" type="button">换一签</button>
+          <div id="serendipity-slip-card" class="compass-card" aria-live="polite">
+            <div class="compass-top">
+              <span class="compass-badge">
+                <span class="compass-ring-icon" aria-hidden="true"></span>
+                <span id="slip-code-label">ORBITAL COMPASS · 同频偶遇罗盘</span>
+              </span>
+              <button id="redraw-specimen-btn" class="btn btn-outline btn-sm" type="button">再转一圈</button>
             </div>
-            <h2 id="slip-club-name" class="slip-club-title">正在抽取北邮社团标本…</h2>
-            <p id="slip-club-summary" class="slip-club-desc">加载全校 127 个注册社团图鉴数据中…</p>
-            <div class="slip-footer">
-              <span id="slip-club-meta" class="slip-meta">分类 · 校区</span>
+            <h2 id="slip-club-name" class="compass-club-name">正在校准北邮社团罗盘…</h2>
+            <p id="slip-club-summary" class="compass-club-desc">正在读取全校 127 个注册社团档案…</p>
+            <div class="compass-bottom">
+              <span id="slip-club-meta" class="compass-meta">门类 · 校区</span>
               <div id="slip-club-actions" style="display:flex; gap:0.4rem;"></div>
             </div>
           </div>
@@ -121,78 +146,91 @@
       </div>
     </section>
 
-    <!-- 3. Three-Axis Matching Methodology Strip -->
-    <section id="matching-method" class="method-strip" aria-label="三维匹配机制">
-      <div class="page-shell method-columns">
-        <div class="method-item">
-          <span class="method-index">01</span>
-          <div>
-            <h2 class="method-title">兴趣与专业光谱检索</h2>
-            <p class="method-desc">自动识别“社团/协会/战队”同义表达，跨 127 份真实社团档案匹配硬核竞赛或兴趣同好。</p>
-          </div>
-        </div>
-        <div class="method-item">
-          <span class="method-index">02</span>
-          <div>
-            <h2 class="method-title">课表空闲与双校区节律</h2>
-            <p class="method-desc">结合沙河与西土城路校区分布及每周空闲时段，筛选不与主修课业冲突的活动安排。</p>
-          </div>
-        </div>
-        <div class="method-item">
-          <span class="method-index">03</span>
-          <div>
-            <h2 class="method-title">零压力报名与自由撤回</h2>
-            <p class="method-desc">支持一键提交招新预报名单，亦可随时在社团卡片或投递档案袋内一键取消并回补名额。</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Interactive Dify AI Companion Studio -->
+    <!-- 3. Interactive 3-Axis Resonance Tuner & Dify AI Dialogue Studio -->
     <section id="ai-concierge-section" class="studio-band" aria-labelledby="studio-heading">
       <div class="page-shell">
-        <div class="section-heading-row">
+        <div class="section-header-bar">
           <div>
-            <div class="section-index-label">SECTION II · DIFY MULTI-TURN WORKFLOW STUDIO</div>
-            <h2 id="studio-heading" class="section-title">AI 社团同行顾问工作台</h2>
-            <p class="section-subtitle">支持多轮渐进式追问（如“第二个零基础能去吗？”），推荐结果可直接一键预报名或撤回。</p>
+            <div class="section-kicker">RESONANCE TUNER &amp; DIFY WORKFLOW STUDIO</div>
+            <h2 id="studio-heading" class="section-heading">三维同频调谐 &amp; AI 社团顾问</h2>
+            <p class="section-note">勾选你的兴趣、时间与社交偏好一键生成提问，或直接在右侧多轮自由追问，推荐卡片内即可直接报名或取消。</p>
           </div>
         </div>
 
-        <div class="studio-grid">
-          <!-- Left Student Context & Prompt Dispatches -->
-          <aside class="persona-dossier" aria-label="当前学生画像与快捷提问">
+        <div class="studio-layout">
+          <!-- Left: 3-Axis Resonance Composer + Student Persona -->
+          <aside class="resonance-panel" aria-label="三维同频调谐器与学生画像">
             <div>
-              <div class="dossier-title">
-                <span>当前匹配画像档案</span>
-                <button id="dossier-edit-profile-btn" class="btn btn-outline btn-sm" type="button">修改画像</button>
+              <div class="panel-subhead">
+                <span>三维同频快速调谐</span>
+                <button id="compose-tuner-query-btn" class="btn btn-ginkgo btn-sm" type="button">
+                  组合发给 AI →
+                </button>
               </div>
-              <dl class="dossier-dl">
-                <dt>学号标识</dt>
+
+              <div class="tuner-group" id="resonance-tuner-box">
+                <div class="tuner-axis" data-axis="interest">
+                  <div class="tuner-axis-label">01 · 兴趣偏好</div>
+                  <div class="tuner-pills">
+                    <button class="tuner-pill is-chosen" data-val="机器人、算法或科技创新竞赛" type="button">科创竞赛</button>
+                    <button class="tuner-pill" data-val="户外挥汗或球类体育运动" type="button">挥汗运动</button>
+                    <button class="tuner-pill" data-val="音乐乐队、戏剧或光影艺术" type="button">文艺舞台</button>
+                    <button class="tuner-pill" data-val="桌游卡牌、动漫或科幻阅读" type="button">桌游二次元</button>
+                    <button class="tuner-pill" data-val="公益支教、科技助老或志愿服务" type="button">公益温暖</button>
+                  </div>
+                </div>
+
+                <div class="tuner-axis" data-axis="time">
+                  <div class="tuner-axis-label">02 · 时间节律</div>
+                  <div class="tuner-pills">
+                    <button class="tuner-pill is-chosen" data-val="平时课比较多、主要周末有空" type="button">仅周末充裕</button>
+                    <button class="tuner-pill" data-val="工作日晚间可以参加日常活动" type="button">工作日晚间</button>
+                    <button class="tuner-pill" data-val="希望时间弹性自由、无强制打卡压力" type="button">自由无打卡</button>
+                  </div>
+                </div>
+
+                <div class="tuner-axis" data-axis="social">
+                  <div class="tuner-axis-label">03 · 社交舒适度</div>
+                  <div class="tuner-pills">
+                    <button class="tuner-pill is-chosen" data-val="零基础新手友好、有学长学姐耐心带入门" type="button">零基础友好</button>
+                    <button class="tuner-pill" data-val="慢热社恐友好、氛围轻松不尴尬" type="button">慢热小圈子</button>
+                    <button class="tuner-pill" data-val="喜欢热闹团队合作、能认识很多跨专业朋友" type="button">热闹团队破冰</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="panel-subhead" style="margin-bottom:0.45rem;">
+                <span style="font-size:0.9rem;">当前登录画像上下文</span>
+                <button id="dossier-edit-profile-btn" class="btn btn-outline btn-sm" type="button">编辑画像</button>
+              </div>
+              <dl class="persona-mini-card">
+                <dt>学号</dt>
                 <dd id="dossier-student-id">20260188</dd>
-                <dt>年级专业</dt>
+                <dt>背景</dt>
                 <dd id="dossier-grade-major">大一 · 计算机科学与技术</dd>
-                <dt>所在校区</dt>
+                <dt>校区</dt>
                 <dd id="dossier-campus">沙河校区</dd>
-                <dt>空闲时段</dt>
+                <dt>空闲</dt>
                 <dd id="dossier-free-time">周六全天, 周日晚</dd>
               </dl>
             </div>
 
             <div>
-              <div class="prompt-dispatch-title">点击试问 · 灵感提问签</div>
+              <div class="tuner-axis-label" style="margin-bottom:0.4rem;">或直接点击常见提问：</div>
               <div id="starter-prompts-box" class="starter-chips"></div>
             </div>
           </aside>
 
-          <!-- Right Streaming Conversation Atelier -->
-          <div class="advisor-atelier" aria-label="AI 社团智能推荐对话窗口">
+          <!-- Right: Live Dify Streaming Chat Atelier -->
+          <div class="advisor-atelier" aria-label="AI 社团顾问实时对话">
             <div class="atelier-header">
               <div>
-                <div class="atelier-title">北邮社团同行顾问 · 实时对话</div>
-                <div class="atelier-caption">已接入 127 社团知识库与多轮记忆上下文</div>
+                <div class="atelier-title">北邮社团同行顾问 · 多轮对话台</div>
+                <div class="atelier-caption">实时连接 127 社团知识库检索与上下文记忆</div>
               </div>
-              <button id="new-chat-btn" class="btn-on-dark" type="button">开启新对话</button>
+              <button id="new-chat-btn" class="btn-ghost-light" type="button">新对话</button>
             </div>
 
             <div id="chat-messages-list" class="chat-messages"></div>
@@ -202,10 +240,10 @@
                 <textarea
                   id="chat-query-input"
                   class="composer-textarea"
-                  placeholder="描述你的兴趣、空闲时间或直接追问（如：推荐沙河校区零基础友好的运动社团）…"
+                  placeholder="输入你想了解的社团或兴趣方向（支持多轮追问，如：第二个在沙河有活动吗？）…"
                   rows="1"
                 ></textarea>
-                <button id="chat-send-btn" class="btn btn-persimmon" type="submit">发送提问</button>
+                <button id="chat-send-btn" class="btn btn-primary" type="submit">发送</button>
                 <button id="chat-stop-btn" class="btn btn-outline is-hidden" type="button">停止</button>
               </div>
             </form>
@@ -214,21 +252,21 @@
       </div>
     </section>
 
-    <!-- 5. Unified Club Pavilion Functional Zone (All 127 clubs in ONE zone; shows ALL when no category selected) -->
+    <!-- 4. Unified Club Pavilion Functional Zone (All 127 clubs in ONE zone; shows ALL when no category selected) -->
     <section id="clubs-pavilion-section" class="pavilion-section" aria-labelledby="pavilion-heading">
       <div class="page-shell">
-        <div class="section-heading-row">
+        <div class="section-header-bar">
           <div>
-            <div class="section-index-label">SECTION III · UNIFIED CLUB DIRECTORY &amp; ENROLLMENT PAVILION</div>
-            <h2 id="pavilion-heading" class="section-title">百团名录 · 社团分类总览与报名功能区</h2>
-            <p class="section-subtitle">全校社团统一归集于此：未选择分类时默认完整展示全部 127 个社团，点击任一分类即可按门类筛选（再次点击该分类可取消选择恢复全部）。</p>
+            <div class="section-kicker">UNIFIED BUPT CLUB DIRECTORY</div>
+            <h2 id="pavilion-heading" class="section-heading">百团名录 · 全校社团分类总览与预报名区</h2>
+            <p class="section-note">全校社团集中归入此功能区：未选择分类时默认展示全部 127 个社团；点击任一分类按门类查看，再次点击已选分类即可取消限制恢复全部。</p>
           </div>
         </div>
 
-        <div class="pavilion-frame">
-          <div class="pavilion-controls">
-            <!-- 6 Categories + Default All (Unselected Category) -->
-            <div id="category-filter-group" class="category-tabs-bar" role="group" aria-label="按社团分类筛选">
+        <div class="pavilion-container">
+          <div class="pavilion-toolbar">
+            <!-- 6 Established Categories + Unfiltered All Default -->
+            <div id="category-filter-group" class="category-rail" role="group" aria-label="按社团分类筛选">
               <button class="filter-pill is-active" data-category="" type="button">
                 全部社团 <span class="pill-count" data-count-for="">127</span>
               </button>
@@ -252,12 +290,12 @@
               </button>
             </div>
 
-            <div class="pavilion-subtoolbar">
-              <div id="pavilion-status-text" class="pavilion-status-line" aria-live="polite">
-                未选择特定分类 · 当前展示全部 <strong>127</strong> 个社团
+            <div class="pavilion-subbar">
+              <div id="pavilion-status-text" class="pavilion-status" aria-live="polite">
+                未选择特定分类 · 当前完整展示全部 <strong>127</strong> 个北邮注册社团
               </div>
 
-              <div class="filter-right-controls">
+              <div class="filter-controls-right">
                 <button id="toggle-enrolled-btn" class="btn btn-outline btn-sm" type="button">
                   仅看已报名
                 </button>
@@ -270,7 +308,7 @@
                   id="club-search-input"
                   class="input-control search-input-wide"
                   type="search"
-                  placeholder="搜索社团名称、简介或标签…"
+                  placeholder="搜索社团名称、简介或关键词…"
                   aria-label="搜索社团"
                 />
                 <button id="reset-filters-btn" class="btn btn-outline btn-sm is-hidden" type="button">
@@ -285,14 +323,14 @@
       </div>
     </section>
 
-    <!-- 6. My Applications Locker Section (View & Cancel Applications) -->
+    <!-- 5. Personal Enrollment Passbook Section -->
     <section id="applications-section" class="applications-band" aria-labelledby="applications-heading">
       <div class="page-shell">
-        <div class="section-heading-row">
+        <div class="section-header-bar">
           <div>
-            <div class="section-index-label">SECTION IV · PERSONAL ENROLLMENT LEDGER</div>
-            <h2 id="applications-heading" class="section-title">我的招新投递档案袋</h2>
-            <p class="section-subtitle">汇总通过网页按钮与 Dify 对话提交的所有预报名意向单；点击「取消报名」可立即撤回并回补社团名额。</p>
+            <div class="section-kicker">ENROLLMENT PASSBOOK &amp; WITHDRAWAL</div>
+            <h2 id="applications-heading" class="section-heading">我的招新投递凭证存根</h2>
+            <p class="section-note">汇总你在百团名录与 AI 顾问对话中提交的全部预报名记录；点击「取消报名」即可立即撤回并自动回补社团名额。</p>
           </div>
         </div>
 
@@ -303,8 +341,8 @@
 
   <footer class="site-colophon">
     <div class="page-shell colophon-inner">
-      <div>社团同行站 · 北京邮电大学学生社团智能匹配与招新投递平台（FastAPI + Dify Workflow / RAG）</div>
-      <a href="#top" class="btn btn-outline btn-sm">返回页首 ↑</a>
+      <div>社团同行站 · 北京邮电大学兴趣、时间与社交匹配推荐系统</div>
+      <a href="#top" class="btn btn-outline btn-sm">回到顶部 ↑</a>
     </div>
   </footer>
 
@@ -312,24 +350,24 @@
   <div id="club-modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="club-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="club-modal-title" class="modal-title">社团档案详情</h2>
+        <h2 id="club-modal-title" class="modal-title">社团详情与预报名</h2>
         <button id="close-club-modal-btn" class="btn btn-outline btn-sm" type="button">关闭</button>
       </div>
       <div id="club-modal-body"></div>
     </div>
   </div>
 
-  <!-- Modal 2: Edit Student Context -->
+  <!-- Modal 2: Edit Student Persona -->
   <div id="profile-modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="profile-modal-title" class="modal-title">编辑学生匹配画像（自动同步至 Dify）</h2>
+        <h2 id="profile-modal-title" class="modal-title">编辑学生匹配画像（自动同步至 AI 顾问）</h2>
         <button id="close-profile-modal-btn" class="btn btn-outline btn-sm" type="button">关闭</button>
       </div>
       <form id="profile-edit-form">
         <div class="form-grid">
           <div class="form-field">
-            <label for="profile-student-id">学号（投递与会话唯一标识）</label>
+            <label for="profile-student-id">学号（投递凭证唯一标识）</label>
             <input id="profile-student-id" class="input-control" type="text" required />
           </div>
           <div class="form-field">
@@ -353,7 +391,7 @@
           </div>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
-          <button class="btn btn-primary" type="submit">保存画像并同步</button>
+          <button class="btn btn-primary" type="submit">保存画像</button>
         </div>
       </form>
     </div>
