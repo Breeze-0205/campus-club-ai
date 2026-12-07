@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>社团同行站 · 北京邮电大学九月百团特刊与 AI 智能匹配门户</title>
-  <meta name="description" content="北京邮电大学社团同行站：收录全校 127 个注册学生社团，融合兴趣偏好、课表节律与社交舒适度的多轮 AI 推荐着陆页，支持在线一键预报名与随时取消撤回。" />
+  <title>社团同行站 · 北京邮电大学社团智能匹配与推荐门户</title>
+  <meta name="description" content="北京邮电大学社团同行站：融合兴趣偏好、课表节律与社交舒适度的多轮 AI 社团推荐着陆页，支持在线一键预报名与随时取消撤回。" />
   <link rel="stylesheet" href="./index.css" />
 </head>
-<body>
+<body data-page="landing">
   <!-- 1. Editorial Masthead -->
   <header class="site-masthead" id="top">
     <div class="masthead-inner">
@@ -21,14 +21,14 @@
         </span>
         <div>
           <div class="brand-name">社团同行站</div>
-          <div class="brand-sub">BUPT AUTUMN RECRUITMENT · 127 CLUBS</div>
+          <div class="brand-sub">BUPT CLUB COMPANION · 127 CLUBS</div>
         </div>
       </a>
 
       <nav class="masthead-nav" aria-label="着陆页功能区导航">
-        <a href="#hero-manifesto" class="nav-link" id="nav-link-hero">九月导览</a>
+        <a href="#hero-manifesto" class="nav-link is-current" id="nav-link-hero">首页导览</a>
         <a href="#ai-concierge-section" class="nav-link" id="nav-link-ai">三维调谐 &amp; AI顾问</a>
-        <a href="#clubs-pavilion-section" class="nav-link" id="nav-link-clubs">百团名录</a>
+        <a href="./clubs.html" class="nav-link" id="nav-link-clubs">社团名录 →</a>
         <a href="#applications-section" class="nav-link is-passbook" id="nav-link-applications">
           招新投递凭证
           <span id="nav-app-count" class="count-orb">0</span>
@@ -45,47 +45,30 @@
   </header>
 
   <main>
-    <!-- 2. Hero Spread (3:2 Editorial Proportion) -->
+    <!-- 2. Hero Spread (3:2 Editorial Proportion, 127 Clubs Folded into Dedicated Page) -->
     <section id="hero-manifesto" class="hero-spread" aria-labelledby="hero-main-heading">
       <div class="page-shell hero-grid">
         <div>
           <div class="issue-dateline">
-            <span>SEPTEMBER SPECIAL ISSUE · 北京邮电大学百团招新特刊</span>
+            <span>BUPT CLUB MATCHING SYSTEM · 北京邮电大学社团同行门户</span>
             <span class="issue-season-tag">兴趣 × 时间 × 社交</span>
           </div>
 
           <h1 id="hero-main-heading" class="hero-headline">
-            九月银杏风起时，在百廿七种热爱里找到同行的人。
+            在百廿七种热爱里，找到同行的人。
           </h1>
 
           <p class="hero-lead">
-            从沙河的算法机房与绿茵草坪，到西土城路的暗房、琴房与公益课堂——我们将全校 <strong>127 个注册社团</strong> 整理为一册可随时检索与对话的同行指南。看中即可一键预报名，行程有变亦可随时取消并释放名额。
+            从沙河的算法机房与绿茵草坪，到西土城路的暗房、琴房与公益课堂——我们将全校 <strong>127 个注册社团</strong> 归档入册，并接入多轮智能推荐工作流。看中即可一键预报名，行程有变亦可随时取消并释放名额。
           </p>
 
-          <!-- Quick Campus Lifestyle Slices -->
-          <div class="slice-bar" aria-label="校园社团场景速选">
-            <span class="slice-bar-label">场景直达：</span>
-            <button class="slice-chip js-slice-filter" data-slice-cat="科技学术" data-slice-kw="" type="button">
-              硬核科创与竞赛
-            </button>
-            <button class="slice-chip js-slice-filter" data-slice-cat="体育运动" data-slice-kw="" type="button">
-              户外挥汗与球类
-            </button>
-            <button class="slice-chip js-slice-filter" data-slice-cat="文艺展演" data-slice-kw="" type="button">
-              乐队舞台与光影
-            </button>
-            <button class="slice-chip js-slice-filter" data-slice-cat="兴趣社交" data-slice-kw="" type="button">
-              轻松破冰与同好
-            </button>
-          </div>
-
           <div class="hero-cta-row">
-            <button id="hero-cta-ai-btn" class="btn btn-primary btn-lg" type="button">
+            <a href="./clubs.html" id="hero-cta-clubs-btn" class="btn btn-primary btn-lg">
+              进入社团名录专页 →
+            </a>
+            <button id="hero-cta-ai-btn" class="btn btn-outline btn-lg" type="button">
               与 AI 同行顾问对话
             </button>
-            <a href="#clubs-pavilion-section" id="hero-cta-clubs-btn" class="btn btn-outline btn-lg">
-              浏览百团名录功能区
-            </a>
             <button id="hero-random-draw-btn" class="btn btn-ginkgo btn-lg" type="button">
               转动偶遇罗盘
             </button>
@@ -116,14 +99,14 @@
           <figure class="serigraph-frame">
             <img
               src="./assets/bupt_autumn_indigo.jpg"
-              alt="北京邮电大学九月银杏与社团罗盘版画插画：折纸鸿雁、银杏叶、吉他、天文望远镜、精密齿轮与羽毛球"
+              alt="北京邮电大学社团同行站版画插画：折纸鸿雁、银杏叶、吉他、天文望远镜、精密齿轮与羽毛球"
               class="serigraph-img"
               width="1264"
               height="848"
             />
             <figcaption class="serigraph-caption">
-              <span>AUTUMN SERIGRAPH · 银杏鸿雁同频图谱</span>
-              <span>INDIGO &amp; GINKGO EDITION</span>
+              <span>MONOGRAPH PLATE · 鸿雁百团同频图谱</span>
+              <span>BUPT EDITION</span>
             </figcaption>
           </figure>
 
@@ -146,7 +129,23 @@
       </div>
     </section>
 
-    <!-- 3. Interactive 3-Axis Resonance Tuner & Dify AI Dialogue Studio -->
+    <!-- 3. Folded 127-Club Directory Gateway Banner -->
+    <section class="clubs-gateway-band" aria-label="社团名录专页入口">
+      <div class="page-shell">
+        <div class="clubs-gateway-card">
+          <div>
+            <div class="gateway-meta">CLUB ARCHIVE DIRECTORY · 独立检索与分类界面</div>
+            <h2 class="gateway-title">全校 127 个注册社团名录已收纳归档</h2>
+            <p class="gateway-desc">点击进入独立社团界面，按分类与校区自由浏览全量社团、查看档案详情、一键预报名或取消报名。</p>
+          </div>
+          <a href="./clubs.html" id="gateway-enter-clubs-btn" class="btn btn-primary btn-lg">
+            打开社团名录界面 →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Interactive 3-Axis Resonance Tuner & Dify AI Dialogue Studio -->
     <section id="ai-concierge-section" class="studio-band" aria-labelledby="studio-heading">
       <div class="page-shell">
         <div class="section-header-bar">
@@ -252,77 +251,6 @@
       </div>
     </section>
 
-    <!-- 4. Unified Club Pavilion Functional Zone (All 127 clubs in ONE zone; shows ALL when no category selected) -->
-    <section id="clubs-pavilion-section" class="pavilion-section" aria-labelledby="pavilion-heading">
-      <div class="page-shell">
-        <div class="section-header-bar">
-          <div>
-            <div class="section-kicker">UNIFIED BUPT CLUB DIRECTORY</div>
-            <h2 id="pavilion-heading" class="section-heading">百团名录 · 全校社团分类总览与预报名区</h2>
-            <p class="section-note">全校社团集中归入此功能区：未选择分类时默认展示全部 127 个社团；点击任一分类按门类查看，再次点击已选分类即可取消限制恢复全部。</p>
-          </div>
-        </div>
-
-        <div class="pavilion-container">
-          <div class="pavilion-toolbar">
-            <!-- 6 Established Categories + Unfiltered All Default -->
-            <div id="category-filter-group" class="category-rail" role="group" aria-label="按社团分类筛选">
-              <button class="filter-pill is-active" data-category="" type="button">
-                全部社团 <span class="pill-count" data-count-for="">127</span>
-              </button>
-              <button class="filter-pill" data-category="科技学术" type="button">
-                科技学术 <span class="pill-count" data-count-for="科技学术">0</span>
-              </button>
-              <button class="filter-pill" data-category="体育运动" type="button">
-                体育运动 <span class="pill-count" data-count-for="体育运动">0</span>
-              </button>
-              <button class="filter-pill" data-category="文艺展演" type="button">
-                文艺展演 <span class="pill-count" data-count-for="文艺展演">0</span>
-              </button>
-              <button class="filter-pill" data-category="兴趣社交" type="button">
-                兴趣社交 <span class="pill-count" data-count-for="兴趣社交">0</span>
-              </button>
-              <button class="filter-pill" data-category="公益志愿" type="button">
-                公益志愿 <span class="pill-count" data-count-for="公益志愿">0</span>
-              </button>
-              <button class="filter-pill" data-category="思想实践" type="button">
-                思想实践 <span class="pill-count" data-count-for="思想实践">0</span>
-              </button>
-            </div>
-
-            <div class="pavilion-subbar">
-              <div id="pavilion-status-text" class="pavilion-status" aria-live="polite">
-                未选择特定分类 · 当前完整展示全部 <strong>127</strong> 个北邮注册社团
-              </div>
-
-              <div class="filter-controls-right">
-                <button id="toggle-enrolled-btn" class="btn btn-outline btn-sm" type="button">
-                  仅看已报名
-                </button>
-                <select id="campus-filter-select" class="select-control" aria-label="按校区筛选">
-                  <option value="">全部校区</option>
-                  <option value="沙河校区">沙河校区</option>
-                  <option value="西土城路校区">西土城路校区</option>
-                </select>
-                <input
-                  id="club-search-input"
-                  class="input-control search-input-wide"
-                  type="search"
-                  placeholder="搜索社团名称、简介或关键词…"
-                  aria-label="搜索社团"
-                />
-                <button id="reset-filters-btn" class="btn btn-outline btn-sm is-hidden" type="button">
-                  重置筛选
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div id="clubs-grid-container" class="clubs-grid" aria-live="polite"></div>
-        </div>
-      </div>
-    </section>
-
     <!-- 5. Personal Enrollment Passbook Section -->
     <section id="applications-section" class="applications-band" aria-labelledby="applications-heading">
       <div class="page-shell">
@@ -330,8 +258,9 @@
           <div>
             <div class="section-kicker">ENROLLMENT PASSBOOK &amp; WITHDRAWAL</div>
             <h2 id="applications-heading" class="section-heading">我的招新投递凭证存根</h2>
-            <p class="section-note">汇总你在百团名录与 AI 顾问对话中提交的全部预报名记录；点击「取消报名」即可立即撤回并自动回补社团名额。</p>
+            <p class="section-note">汇总你在社团名录与 AI 顾问对话中提交的全部预报名记录；点击「取消报名」即可立即撤回并自动回补社团名额。</p>
           </div>
+          <a href="./clubs.html" class="btn btn-outline btn-sm">去社团名录逛逛 →</a>
         </div>
 
         <div id="applications-list-container" class="applications-list" aria-live="polite"></div>
@@ -361,7 +290,7 @@
   <div id="profile-modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="profile-modal-title" class="modal-title">编辑学生匹配画像（自动同步至 AI 顾问）</h2>
+        <h2 id="profile-modal-title" class="modal-title">编辑学生匹配画像（自动同步至全站与 AI 顾问）</h2>
         <button id="close-profile-modal-btn" class="btn btn-outline btn-sm" type="button">关闭</button>
       </div>
       <form id="profile-edit-form">

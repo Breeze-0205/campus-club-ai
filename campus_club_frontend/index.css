@@ -1346,6 +1346,72 @@ a {
   gap: 0.75rem;
 }
 
+.nav-link.is-current {
+  background-color: var(--indigo-deep);
+  color: var(--ink-on-dark);
+}
+
+.nav-link.is-current:hover {
+  background-color: var(--indigo-cobalt);
+  color: var(--ink-on-dark);
+}
+
+/* Folded Club Directory Gateway Banner on Landing Page */
+.clubs-gateway-band {
+  padding: 2rem 0;
+  border-bottom: 1px solid var(--line-firm);
+}
+
+.clubs-gateway-card {
+  background-color: var(--bg-sheet);
+  border: 1px solid var(--indigo-deep);
+  border-radius: var(--radius-md);
+  padding: 1.45rem 1.75rem;
+  box-shadow: var(--shadow-offset);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.gateway-meta {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--indigo-cobalt);
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.gateway-title {
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 900;
+  margin: 0 0 0.25rem 0;
+  letter-spacing: -0.02em;
+}
+
+.gateway-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-slate);
+}
+
+/* Dedicated Clubs Directory Page Header */
+.directory-hero-bar {
+  padding: 2.2rem 0 1.4rem;
+}
+
+.directory-top-nav {
+  margin-bottom: 0.85rem;
+}
+
+.modal-card.is-wide {
+  max-width: 720px;
+}
+
 .toast-container {
   position: fixed;
   bottom: 1.35rem;

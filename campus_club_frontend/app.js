@@ -1,15 +1,43 @@
 /* ==========================================================================
-   社团同行站 · 北京邮电大学九月百团特刊与智能匹配着陆页
-   Frontend Logic: 3-Axis Resonance Tuner, Multi-Turn SSE, Unified Club Pavilion,
-                   One-Click Apply & Instant Cancellation
+   社团同行站 · 北京邮电大学社团智能匹配着陆页与独立社团名录专页
+   Shared Frontend Controller: Landing Page (index.html) + Clubs Page (clubs.html)
    ========================================================================== */
 
 const API_BASE = "";
+const CURRENT_PAGE = document.body.dataset.page || "landing";
+const STUDENT_STORAGE_KEY = "bupt_club_student_v1";
+const CHAT_SESSION_KEY = "bupt_club_chat_session_v1";
+
+function loadSavedStudent() {
+  const fallback = {
+    student_id: "20260188",
+    grade: "大一",
+    major: "计算机科学与技术",
+    campus: "沙河校区",
+    free_time: "周六全天, 周日晚",
+  };
+  try {
+    const raw = localStorage.getItem(STUDENT_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return { ...fallback, ...parsed };
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function persistStudent(studentObj) {
+  try {
+    localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(studentObj));
+  } catch (_) {}
+}
+
+const initialParams = new URLSearchParams(window.location.search);
 
 const state = {
   clubs: [],
   applications: [],
-  filterCategory: "", // 默认未选择分类 -> 完整显示全部 127 个社团
+  filterCategory: initialParams.get("category") || "", // 默认未选分类 -> 显示全部 127 个社团
   filterCampus: "",
   searchKeyword: "",
   onlyEnrolled: false,
@@ -22,13 +50,7 @@ const state = {
     time: "平时课比较多、主要周末有空",
     social: "零基础新手友好、有学长学姐耐心带入门",
   },
-  student: {
-    student_id: "20260188",
-    grade: "大一",
-    major: "计算机科学与技术",
-    campus: "沙河校区",
-    free_time: "周六全天, 周日晚",
-  },
+  student: loadSavedStudent(),
 };
 
 const STARTER_PROMPTS = [
@@ -37,17 +59,25 @@ const STARTER_PROMPTS = [
   "想找能参加公益支教、科技助老或环保的志愿服务类社团",
 ];
 
-// DOM References
-const clubsGridEl = document.getElementById("clubs-grid-container");
-const appsListEl = document.getElementById("applications-list-container");
+// Shared DOM References
 const navAppCountEl = document.getElementById("nav-app-count");
-const statTotalClubsEl = document.getElementById("stat-total-clubs");
-const statMyAppsEl = document.getElementById("stat-my-apps");
 const studentSummaryEl = document.getElementById("student-summary-label");
+const appsListEl = document.getElementById("applications-list-container");
+const toastEl = document.getElementById("toast-banner");
+const clubModalBackdrop = document.getElementById("club-modal-backdrop");
+const clubModalTitle = document.getElementById("club-modal-title");
+const clubModalBody = document.getElementById("club-modal-body");
+const profileBackdrop = document.getElementById("profile-modal-backdrop");
+const appsModalBackdrop = document.getElementById("apps-modal-backdrop");
+
+// Page-Specific DOM References (may be null on the other page)
+const clubsGridEl = document.getElementById("clubs-grid-container");
 const pavilionStatusEl = document.getElementById("pavilion-status-text");
 const resetFiltersBtn = document.getElementById("reset-filters-btn");
 const toggleEnrolledBtn = document.getElementById("toggle-enrolled-btn");
 
+const statTotalClubsEl = document.getElementById("stat-total-clubs");
+const statMyAppsEl = document.getElementById("stat-my-apps");
 const dossierStudentIdEl = document.getElementById("dossier-student-id");
 const dossierGradeMajorEl = document.getElementById("dossier-grade-major");
 const dossierCampusEl = document.getElementById("dossier-campus");
@@ -66,10 +96,10 @@ const chatFormEl = document.getElementById("chat-composer-form");
 const chatInputEl = document.getElementById("chat-query-input");
 const chatSendBtn = document.getElementById("chat-send-btn");
 const chatStopBtn = document.getElementById("chat-stop-btn");
-const toastEl = document.getElementById("toast-banner");
 
 let toastTimer = null;
 function showToast(message) {
+  if (!toastEl) return;
   toastEl.textContent = message;
   toastEl.classList.remove("is-hidden");
   clearTimeout(toastTimer);
@@ -107,7 +137,7 @@ function isClubApplied(clubId) {
 }
 
 // ============================================================================
-// Data Fetching & Global State Sync
+// Data Fetching & Global UI Synchronization
 // ============================================================================
 
 async function loadClubsAndApplications() {
@@ -128,11 +158,18 @@ async function loadClubsAndApplications() {
     }
 
     renderPersonaAndStats();
-    updateCategoryCounts();
-    renderSerendipityCompass();
-    renderClubsDirectory();
     renderApplicationsView();
-    refreshInlineChatCardButtons();
+
+    if (clubsGridEl) {
+      updateCategoryCounts();
+      renderClubsDirectory();
+    }
+    if (slipCardEl) {
+      renderSerendipityCompass();
+    }
+    if (chatMessagesEl) {
+      refreshInlineChatCardButtons();
+    }
   } catch (_) {
     showToast("连接后端服务失败，请确认 FastAPI 服务正在运行");
   }
@@ -140,15 +177,22 @@ async function loadClubsAndApplications() {
 
 function renderPersonaAndStats() {
   const s = state.student;
-  studentSummaryEl.textContent = `${s.grade} · ${s.major} · ${s.campus}`;
-  navAppCountEl.textContent = String(state.applications.length);
-  statTotalClubsEl.textContent = String(state.clubs.length || 127);
-  statMyAppsEl.textContent = String(state.applications.length);
-
-  dossierStudentIdEl.textContent = s.student_id;
-  dossierGradeMajorEl.textContent = `${s.grade} · ${s.major}`;
-  dossierCampusEl.textContent = s.campus;
-  dossierFreeTimeEl.textContent = s.free_time || "未填写（随时可调）";
+  if (studentSummaryEl) {
+    studentSummaryEl.textContent = `${s.grade} · ${s.major} · ${s.campus}`;
+  }
+  if (navAppCountEl) {
+    navAppCountEl.textContent = String(state.applications.length);
+  }
+  if (statTotalClubsEl) {
+    statTotalClubsEl.textContent = String(state.clubs.length || 127);
+  }
+  if (statMyAppsEl) {
+    statMyAppsEl.textContent = String(state.applications.length);
+  }
+  if (dossierStudentIdEl) dossierStudentIdEl.textContent = s.student_id;
+  if (dossierGradeMajorEl) dossierGradeMajorEl.textContent = `${s.grade} · ${s.major}`;
+  if (dossierCampusEl) dossierCampusEl.textContent = s.campus;
+  if (dossierFreeTimeEl) dossierFreeTimeEl.textContent = s.free_time || "未填写（随时可调）";
 }
 
 function updateCategoryCounts() {
@@ -163,7 +207,7 @@ function updateCategoryCounts() {
 }
 
 // ============================================================================
-// Orbital Serendipity Compass (Random Club Discovery in Hero)
+// Orbital Serendipity Compass (Landing Page)
 // ============================================================================
 
 function pickRandomClubId() {
@@ -178,6 +222,7 @@ function pickRandomClubId() {
 }
 
 function renderSerendipityCompass() {
+  if (!slipCardEl) return;
   const club = state.clubs.find((c) => c.club_id === state.spotlightClubId) || state.clubs[0];
   if (!club) return;
 
@@ -202,7 +247,7 @@ function renderSerendipityCompass() {
 }
 
 function triggerCompassSpin(showNotification = false) {
-  if (state.clubs.length === 0) return;
+  if (!slipCardEl || state.clubs.length === 0) return;
   slipCardEl.classList.add("is-spinning");
   pickRandomClubId();
   renderSerendipityCompass();
@@ -219,7 +264,7 @@ function triggerCompassSpin(showNotification = false) {
 }
 
 // ============================================================================
-// Unified Club Functional Zone Rendering (Shows ALL clubs when no category picked)
+// Dedicated Clubs Directory Page (clubs.html) — 6 Categories & All 127 Clubs
 // ============================================================================
 
 function syncCategoryPillHighlight() {
@@ -230,6 +275,7 @@ function syncCategoryPillHighlight() {
 }
 
 function renderClubsDirectory() {
+  if (!clubsGridEl) return;
   syncCategoryPillHighlight();
 
   const kw = state.searchKeyword.trim().toLowerCase();
@@ -237,9 +283,11 @@ function renderClubsDirectory() {
     state.filterCategory || state.filterCampus || kw || state.onlyEnrolled
   );
 
-  resetFiltersBtn.classList.toggle("is-hidden", !hasAnyFilter);
-  toggleEnrolledBtn.classList.toggle("btn-primary", state.onlyEnrolled);
-  toggleEnrolledBtn.classList.toggle("btn-outline", !state.onlyEnrolled);
+  if (resetFiltersBtn) resetFiltersBtn.classList.toggle("is-hidden", !hasAnyFilter);
+  if (toggleEnrolledBtn) {
+    toggleEnrolledBtn.classList.toggle("btn-primary", state.onlyEnrolled);
+    toggleEnrolledBtn.classList.toggle("btn-outline", !state.onlyEnrolled);
+  }
 
   const filtered = state.clubs.filter((club) => {
     if (state.filterCategory && club.category !== state.filterCategory) return false;
@@ -252,22 +300,24 @@ function renderClubsDirectory() {
     return true;
   });
 
-  if (!hasAnyFilter) {
-    pavilionStatusEl.innerHTML = `未选择特定分类 · 当前完整展示全部 <strong>${filtered.length}</strong> 个北邮注册社团`;
-  } else {
-    const parts = [];
-    parts.push(state.filterCategory ? `分类「${escapeHtml(state.filterCategory)}」` : "全部分类");
-    if (state.filterCampus) parts.push(`校区「${escapeHtml(state.filterCampus)}」`);
-    if (state.onlyEnrolled) parts.push("仅已报名");
-    if (kw) parts.push(`关键词“${escapeHtml(state.searchKeyword.trim())}”`);
-    pavilionStatusEl.innerHTML = `${parts.join(" · ")} — 共展示 <strong>${filtered.length}</strong> / ${state.clubs.length} 个社团`;
+  if (pavilionStatusEl) {
+    if (!hasAnyFilter) {
+      pavilionStatusEl.innerHTML = `未选择特定分类 · 当前完整展示全部 <strong>${filtered.length}</strong> 个北邮注册社团`;
+    } else {
+      const parts = [];
+      parts.push(state.filterCategory ? `分类「${escapeHtml(state.filterCategory)}」` : "全部分类");
+      if (state.filterCampus) parts.push(`校区「${escapeHtml(state.filterCampus)}」`);
+      if (state.onlyEnrolled) parts.push("仅已报名");
+      if (kw) parts.push(`关键词“${escapeHtml(state.searchKeyword.trim())}”`);
+      pavilionStatusEl.innerHTML = `${parts.join(" · ")} — 共展示 <strong>${filtered.length}</strong> / ${state.clubs.length} 个社团`;
+    }
   }
 
   if (filtered.length === 0) {
     clubsGridEl.innerHTML = `
       <div class="application-empty">
         <div style="font-weight:700; color:var(--ink-indigo); margin-bottom:0.35rem;">没有找到符合当前筛选条件的社团</div>
-        <div style="font-size:0.85rem; margin-bottom:0.85rem;">你可以点击下方按钮恢复展示全部 ${state.clubs.length} 个社团，或在上方「AI 社团顾问」中用自然语言提问。</div>
+        <div style="font-size:0.85rem; margin-bottom:0.85rem;">你可以点击下方按钮恢复展示全部 ${state.clubs.length} 个社团，或返回首页向 AI 同行顾问提问。</div>
         <button id="empty-reset-btn" class="btn btn-outline btn-sm" type="button">显示全部社团</button>
       </div>
     `;
@@ -297,7 +347,7 @@ function renderClubsDirectory() {
               </span>
             </div>
 
-            <h3 class="club-title">${escapeHtml(club.name)}</h3>
+            <h2 class="club-title">${escapeHtml(club.name)}</h2>
             <p class="club-summary">${escapeHtml(club.summary)}</p>
 
             ${
@@ -354,21 +404,24 @@ function resetAllClubFilters() {
   state.filterCampus = "";
   state.searchKeyword = "";
   state.onlyEnrolled = false;
-  document.getElementById("campus-filter-select").value = "";
-  document.getElementById("club-search-input").value = "";
+  const campusSel = document.getElementById("campus-filter-select");
+  const searchInp = document.getElementById("club-search-input");
+  if (campusSel) campusSel.value = "";
+  if (searchInp) searchInp.value = "";
   renderClubsDirectory();
 }
 
 // ============================================================================
-// Personal Enrollment Passbook Rendering (With Direct Cancel Action)
+// Personal Enrollment Passbook Rendering (Shared by Landing & Clubs Modal)
 // ============================================================================
 
 function renderApplicationsView() {
+  if (!appsListEl) return;
   if (state.applications.length === 0) {
     appsListEl.innerHTML = `
       <div class="application-empty">
         <div style="font-weight:700; color:var(--ink-indigo); margin-bottom:0.3rem;">暂无招新投递凭证</div>
-        <div style="font-size:0.85rem;">在「百团名录」或「AI 顾问推荐卡片」中点击「一键预报名」即可生成投递凭证，且随时可在此一键取消撤回。</div>
+        <div style="font-size:0.85rem;">在「社团名录」或「AI 顾问推荐卡片」中点击「一键预报名」即可生成投递凭证，且随时可在此一键取消撤回。</div>
       </div>
     `;
     return;
@@ -388,7 +441,7 @@ function renderApplicationsView() {
             <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.35rem;">
               <strong style="font-family:var(--font-serif); font-size:1.03rem;">${escapeHtml(clubName)}</strong>
               <span class="source-tag ${fromAi ? "from-ai" : "from-web"}">
-                ${fromAi ? "AI 顾问对话投递" : "百团名录投递"}
+                ${fromAi ? "AI 顾问对话投递" : "社团名录投递"}
               </span>
             </div>
             ${
@@ -425,13 +478,9 @@ function renderApplicationsView() {
 // Club Detail Modal, One-Click Apply & One-Click Cancel
 // ============================================================================
 
-const clubModalBackdrop = document.getElementById("club-modal-backdrop");
-const clubModalTitle = document.getElementById("club-modal-title");
-const clubModalBody = document.getElementById("club-modal-body");
-
 function openClubDetailModal(clubId) {
   const club = state.clubs.find((c) => c.club_id === clubId);
-  if (!club) return;
+  if (!club || !clubModalBackdrop) return;
   const appRecord = getApplicationRecord(club.club_id);
 
   clubModalTitle.textContent = `${club.name}（${formatCatalogNo(club.club_id)}）`;
@@ -528,6 +577,7 @@ async function submitClubApplication(clubId, reasonText = "") {
     }
     showToast(`预报名成功！凭证：${data.application_no}（${club ? club.name : clubId}）`);
     await loadClubsAndApplications();
+    saveChatSnapshot();
   } catch (_) {
     showToast("网络请求异常，请稍后重试");
   }
@@ -551,22 +601,62 @@ async function cancelClubApplication(clubId) {
     }
     showToast(data.message || `已取消【${club ? club.name : clubId}】的预报名，名额已释放`);
     await loadClubsAndApplications();
+    saveChatSnapshot();
   } catch (_) {
     showToast("网络请求异常，请稍后重试");
   }
 }
 
 // ============================================================================
-// 3-Axis Resonance Tuner & Multi-Turn Dify SSE Streaming
+// AI Companion Studio & Session Persistence (Landing Page)
 // ============================================================================
 
+function saveChatSnapshot() {
+  if (!chatMessagesEl) return;
+  try {
+    sessionStorage.setItem(
+      CHAT_SESSION_KEY,
+      JSON.stringify({
+        studentId: state.student.student_id,
+        conversationId: state.conversationId,
+        html: chatMessagesEl.innerHTML,
+      })
+    );
+  } catch (_) {}
+}
+
+function restoreOrInitChat() {
+  if (!chatMessagesEl) return;
+  try {
+    const raw = sessionStorage.getItem(CHAT_SESSION_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && saved.studentId === state.student.student_id && saved.html) {
+        state.conversationId = saved.conversationId || "";
+        chatMessagesEl.innerHTML = saved.html;
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+        return;
+      }
+    }
+  } catch (_) {}
+  renderWelcomeChatMessage();
+}
+
+function clearChatSnapshot() {
+  try {
+    sessionStorage.removeItem(CHAT_SESSION_KEY);
+  } catch (_) {}
+}
+
 function renderStarterPromptDispatches() {
+  if (!starterPromptsBoxEl) return;
   starterPromptsBoxEl.innerHTML = STARTER_PROMPTS.map(
     (p) => `<button class="starter-chip js-starter-prompt" type="button">${escapeHtml(p)}</button>`
   ).join("");
 }
 
 function renderWelcomeChatMessage() {
+  if (!chatMessagesEl) return;
   chatMessagesEl.innerHTML = "";
   const row = document.createElement("div");
   row.className = "msg-row is-assistant";
@@ -574,7 +664,7 @@ function renderWelcomeChatMessage() {
     <div class="msg-bubble">
       <div>你好！我是北邮 <strong>社团同行顾问</strong>，已接入全校 127 个注册社团知识库与多轮推荐工作流。</div>
       <div style="margin-top:0.38rem; color:var(--ink-slate); font-size:0.83rem;">
-        已同步你的画像：<strong>${escapeHtml(state.student.grade)} · ${escapeHtml(state.student.major)}（${escapeHtml(state.student.campus)}）</strong>。你可以在左侧勾选三维偏好一键组合提问，也可以直接输入任何社团问题。
+        已同步你的画像：<strong>${escapeHtml(state.student.grade)} · ${escapeHtml(state.student.major)}（${escapeHtml(state.student.campus)}）</strong>。你可以在左侧勾选三维偏好一键组合提问，或直接输入任何社团问题。
       </div>
     </div>
   `;
@@ -640,10 +730,12 @@ function refreshInlineChatCardButtons() {
 }
 
 async function sendChatQuery(queryText) {
+  if (!chatMessagesEl) return;
   const query = queryText.trim();
   if (!query || state.abortController) return;
 
-  document.getElementById("ai-concierge-section").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const studioSec = document.getElementById("ai-concierge-section");
+  if (studioSec) studioSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
   const userRow = document.createElement("div");
   userRow.className = "msg-row is-user";
@@ -755,6 +847,7 @@ async function sendChatQuery(queryText) {
         <button class="feedback-btn js-feedback" data-msg-id="${escapeHtml(finalMessageId)}" data-rating="dislike" type="button">不够准</button>
       `;
     }
+    saveChatSnapshot();
     await loadClubsAndApplications();
   } catch (err) {
     if (err.name === "AbortError") {
@@ -767,89 +860,168 @@ async function sendChatQuery(queryText) {
     state.currentTaskId = "";
     chatStopBtn.classList.add("is-hidden");
     chatSendBtn.classList.remove("is-hidden");
+    saveChatSnapshot();
   }
 }
 
 // ============================================================================
-// Event Listeners & Boot
+// Event Bindings (Shared + Page-Conditional)
 // ============================================================================
 
-document.getElementById("hero-cta-ai-btn").onclick = () => {
-  document.getElementById("ai-concierge-section").scrollIntoView({ behavior: "smooth" });
-  setTimeout(() => chatInputEl.focus(), 350);
-};
-
-document.getElementById("hero-random-draw-btn").onclick = () => {
-  triggerCompassSpin(true);
-  slipCardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-};
-
-document.getElementById("redraw-specimen-btn").onclick = () => {
-  triggerCompassSpin(false);
-};
-
-// Hero Campus Lifestyle Slice Quick Jump
-document.querySelectorAll(".js-slice-filter").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    state.filterCategory = chip.getAttribute("data-slice-cat") || "";
-    state.searchKeyword = chip.getAttribute("data-slice-kw") || "";
-    document.getElementById("club-search-input").value = state.searchKeyword;
-    renderClubsDirectory();
-    document.getElementById("clubs-pavilion-section").scrollIntoView({ behavior: "smooth" });
-  });
-});
-
-// 3-Axis Resonance Tuner Pill Selection & One-Click Dispatch
-document.getElementById("resonance-tuner-box").addEventListener("click", (e) => {
-  const pill = e.target.closest(".tuner-pill");
-  if (!pill) return;
-  const axisEl = pill.closest(".tuner-axis");
-  if (!axisEl) return;
-  const axisKey = axisEl.getAttribute("data-axis");
-  axisEl.querySelectorAll(".tuner-pill").forEach((b) => b.classList.remove("is-chosen"));
-  pill.classList.add("is-chosen");
-  if (axisKey) {
-    state.tuner[axisKey] = pill.getAttribute("data-val") || pill.textContent.trim();
+// 1. Landing Page Exclusive Controls
+if (CURRENT_PAGE === "landing") {
+  const heroAiBtn = document.getElementById("hero-cta-ai-btn");
+  if (heroAiBtn) {
+    heroAiBtn.onclick = () => {
+      document.getElementById("ai-concierge-section").scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => chatInputEl && chatInputEl.focus(), 350);
+    };
   }
-});
 
-document.getElementById("compose-tuner-query-btn").onclick = () => {
-  const s = state.student;
-  const t = state.tuner;
-  const composed = `我在${s.campus}（${s.grade}${s.major}），对「${t.interest}」很感兴趣；时间上「${t.time}」，希望社团氛围「${t.social}」，请帮我推荐 2~3 个最契合的北邮社团。`;
-  sendChatQuery(composed);
-};
+  const heroDrawBtn = document.getElementById("hero-random-draw-btn");
+  if (heroDrawBtn) {
+    heroDrawBtn.onclick = () => {
+      triggerCompassSpin(true);
+      slipCardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+  }
 
-// Category Filter Rail:
-// - Default ("") shows ALL 127 clubs
-// - Clicking an active category deselects it back to "" (ALL clubs)
-document.getElementById("category-filter-group").addEventListener("click", (e) => {
-  const pill = e.target.closest(".filter-pill");
-  if (!pill) return;
-  const clickedCat = pill.getAttribute("data-category") || "";
-  state.filterCategory =
-    clickedCat !== "" && state.filterCategory === clickedCat ? "" : clickedCat;
-  renderClubsDirectory();
-});
+  const redrawBtn = document.getElementById("redraw-specimen-btn");
+  if (redrawBtn) {
+    redrawBtn.onclick = () => triggerCompassSpin(false);
+  }
 
-document.getElementById("campus-filter-select").onchange = (e) => {
-  state.filterCampus = e.target.value;
-  renderClubsDirectory();
-};
+  const tunerBox = document.getElementById("resonance-tuner-box");
+  if (tunerBox) {
+    tunerBox.addEventListener("click", (e) => {
+      const pill = e.target.closest(".tuner-pill");
+      if (!pill) return;
+      const axisEl = pill.closest(".tuner-axis");
+      if (!axisEl) return;
+      const axisKey = axisEl.getAttribute("data-axis");
+      axisEl.querySelectorAll(".tuner-pill").forEach((b) => b.classList.remove("is-chosen"));
+      pill.classList.add("is-chosen");
+      if (axisKey) {
+        state.tuner[axisKey] = pill.getAttribute("data-val") || pill.textContent.trim();
+      }
+    });
+  }
 
-document.getElementById("club-search-input").oninput = (e) => {
-  state.searchKeyword = e.target.value;
-  renderClubsDirectory();
-};
+  const composeBtn = document.getElementById("compose-tuner-query-btn");
+  if (composeBtn) {
+    composeBtn.onclick = () => {
+      const s = state.student;
+      const t = state.tuner;
+      const composed = `我在${s.campus}（${s.grade}${s.major}），对「${t.interest}」很感兴趣；时间上「${t.time}」，希望社团氛围「${t.social}」，请帮我推荐 2~3 个最契合的北邮社团。`;
+      sendChatQuery(composed);
+    };
+  }
 
-toggleEnrolledBtn.onclick = () => {
-  state.onlyEnrolled = !state.onlyEnrolled;
-  renderClubsDirectory();
-};
+  const dossierEditBtn = document.getElementById("dossier-edit-profile-btn");
+  if (dossierEditBtn) dossierEditBtn.onclick = openProfileModal;
 
-resetFiltersBtn.onclick = resetAllClubFilters;
+  if (chatFormEl) {
+    chatFormEl.onsubmit = (e) => {
+      e.preventDefault();
+      sendChatQuery(chatInputEl.value);
+    };
+  }
 
-// Global Delegated Actions (Detail / Apply / Cancel / Starter Prompt / Feedback)
+  if (chatInputEl) {
+    chatInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendChatQuery(chatInputEl.value);
+      }
+    });
+  }
+
+  if (chatStopBtn) {
+    chatStopBtn.onclick = () => {
+      if (state.currentTaskId) {
+        fetch(
+          `${API_BASE}/api/ai/chat-stop/${encodeURIComponent(state.currentTaskId)}?student_id=${encodeURIComponent(state.student.student_id)}`,
+          { method: "POST" }
+        ).catch(() => {});
+      }
+      if (state.abortController) {
+        state.abortController.abort();
+      }
+    };
+  }
+
+  const newChatBtn = document.getElementById("new-chat-btn");
+  if (newChatBtn) {
+    newChatBtn.onclick = () => {
+      state.conversationId = "";
+      clearChatSnapshot();
+      renderWelcomeChatMessage();
+      showToast("已开启全新对话上下文");
+    };
+  }
+
+  renderStarterPromptDispatches();
+  restoreOrInitChat();
+}
+
+// 2. Clubs Directory Page Exclusive Controls (clubs.html)
+if (CURRENT_PAGE === "clubs") {
+  const catGroup = document.getElementById("category-filter-group");
+  if (catGroup) {
+    catGroup.addEventListener("click", (e) => {
+      const pill = e.target.closest(".filter-pill");
+      if (!pill) return;
+      const clickedCat = pill.getAttribute("data-category") || "";
+      state.filterCategory =
+        clickedCat !== "" && state.filterCategory === clickedCat ? "" : clickedCat;
+      renderClubsDirectory();
+    });
+  }
+
+  const campusSel = document.getElementById("campus-filter-select");
+  if (campusSel) {
+    campusSel.onchange = (e) => {
+      state.filterCampus = e.target.value;
+      renderClubsDirectory();
+    };
+  }
+
+  const searchInp = document.getElementById("club-search-input");
+  if (searchInp) {
+    searchInp.oninput = (e) => {
+      state.searchKeyword = e.target.value;
+      renderClubsDirectory();
+    };
+  }
+
+  if (toggleEnrolledBtn) {
+    toggleEnrolledBtn.onclick = () => {
+      state.onlyEnrolled = !state.onlyEnrolled;
+      renderClubsDirectory();
+    };
+  }
+
+  if (resetFiltersBtn) {
+    resetFiltersBtn.onclick = resetAllClubFilters;
+  }
+
+  const openAppsModalBtn = document.getElementById("open-apps-modal-btn");
+  if (openAppsModalBtn && appsModalBackdrop) {
+    openAppsModalBtn.onclick = () => {
+      renderApplicationsView();
+      appsModalBackdrop.classList.remove("is-hidden");
+    };
+  }
+
+  const closeAppsModalBtn = document.getElementById("close-apps-modal-btn");
+  if (closeAppsModalBtn && appsModalBackdrop) {
+    closeAppsModalBtn.onclick = () => {
+      appsModalBackdrop.classList.add("is-hidden");
+    };
+  }
+}
+
+// 3. Shared Delegated Actions (Detail / Apply / Cancel / Starter Prompt / Feedback)
 document.body.addEventListener("click", (e) => {
   const detailBtn = e.target.closest(".js-open-detail");
   if (detailBtn) {
@@ -890,10 +1062,9 @@ document.body.addEventListener("click", (e) => {
   }
 });
 
-// Profile & Modal Controls
-const profileBackdrop = document.getElementById("profile-modal-backdrop");
-
+// 4. Shared Modals & Profile Persistence
 function openProfileModal() {
+  if (!profileBackdrop) return;
   document.getElementById("profile-student-id").value = state.student.student_id;
   document.getElementById("profile-grade").value = state.student.grade;
   document.getElementById("profile-major").value = state.student.major;
@@ -902,18 +1073,21 @@ function openProfileModal() {
   profileBackdrop.classList.remove("is-hidden");
 }
 
-document.getElementById("edit-profile-btn").onclick = openProfileModal;
-document.getElementById("dossier-edit-profile-btn").onclick = openProfileModal;
+const editProfileBtn = document.getElementById("edit-profile-btn");
+if (editProfileBtn) editProfileBtn.onclick = openProfileModal;
 
-document.getElementById("close-club-modal-btn").onclick = () => {
-  clubModalBackdrop.classList.add("is-hidden");
-};
+const closeClubModalBtn = document.getElementById("close-club-modal-btn");
+if (closeClubModalBtn) {
+  closeClubModalBtn.onclick = () => clubModalBackdrop.classList.add("is-hidden");
+}
 
-document.getElementById("close-profile-modal-btn").onclick = () => {
-  profileBackdrop.classList.add("is-hidden");
-};
+const closeProfileModalBtn = document.getElementById("close-profile-modal-btn");
+if (closeProfileModalBtn) {
+  closeProfileModalBtn.onclick = () => profileBackdrop.classList.add("is-hidden");
+}
 
-[clubModalBackdrop, profileBackdrop].forEach((backdrop) => {
+[clubModalBackdrop, profileBackdrop, appsModalBackdrop].forEach((backdrop) => {
+  if (!backdrop) return;
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) backdrop.classList.add("is-hidden");
   });
@@ -921,58 +1095,34 @@ document.getElementById("close-profile-modal-btn").onclick = () => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    clubModalBackdrop.classList.add("is-hidden");
-    profileBackdrop.classList.add("is-hidden");
+    if (clubModalBackdrop) clubModalBackdrop.classList.add("is-hidden");
+    if (profileBackdrop) profileBackdrop.classList.add("is-hidden");
+    if (appsModalBackdrop) appsModalBackdrop.classList.add("is-hidden");
   }
 });
 
-document.getElementById("profile-edit-form").onsubmit = async (e) => {
-  e.preventDefault();
-  state.student = {
-    student_id: document.getElementById("profile-student-id").value.trim() || "20260188",
-    grade: document.getElementById("profile-grade").value.trim(),
-    major: document.getElementById("profile-major").value.trim(),
-    campus: document.getElementById("profile-campus").value,
-    free_time: document.getElementById("profile-free-time").value.trim(),
-  };
-  profileBackdrop.classList.add("is-hidden");
-  state.conversationId = "";
-  await loadClubsAndApplications();
-  renderWelcomeChatMessage();
-  showToast("学生匹配画像已更新");
-};
-
-chatFormEl.onsubmit = (e) => {
-  e.preventDefault();
-  sendChatQuery(chatInputEl.value);
-};
-
-chatInputEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) {
+const profileForm = document.getElementById("profile-edit-form");
+if (profileForm) {
+  profileForm.onsubmit = async (e) => {
     e.preventDefault();
-    sendChatQuery(chatInputEl.value);
-  }
-});
+    state.student = {
+      student_id: document.getElementById("profile-student-id").value.trim() || "20260188",
+      grade: document.getElementById("profile-grade").value.trim(),
+      major: document.getElementById("profile-major").value.trim(),
+      campus: document.getElementById("profile-campus").value,
+      free_time: document.getElementById("profile-free-time").value.trim(),
+    };
+    persistStudent(state.student);
+    profileBackdrop.classList.add("is-hidden");
+    state.conversationId = "";
+    clearChatSnapshot();
+    await loadClubsAndApplications();
+    if (CURRENT_PAGE === "landing") {
+      renderWelcomeChatMessage();
+    }
+    showToast("学生匹配画像已更新并同步全站");
+  };
+}
 
-chatStopBtn.onclick = () => {
-  if (state.currentTaskId) {
-    fetch(
-      `${API_BASE}/api/ai/chat-stop/${encodeURIComponent(state.currentTaskId)}?student_id=${encodeURIComponent(state.student.student_id)}`,
-      { method: "POST" }
-    ).catch(() => {});
-  }
-  if (state.abortController) {
-    state.abortController.abort();
-  }
-};
-
-document.getElementById("new-chat-btn").onclick = () => {
-  state.conversationId = "";
-  renderWelcomeChatMessage();
-  showToast("已开启全新对话上下文");
-};
-
-// Boot
-renderStarterPromptDispatches();
-renderWelcomeChatMessage();
+// Boot Data Load
 loadClubsAndApplications();
