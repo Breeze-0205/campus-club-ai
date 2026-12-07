@@ -1,17 +1,18 @@
 /* ==========================================================================
-   校园社团智能推荐门户 · Frontend Application Logic (Vanilla JS + SSE Stream)
-   Connects directly to FastAPI Backend (/api/clubs, /api/ai/club-chat, etc.)
+   社团同行站 · 北京邮电大学百团博物图鉴与智能推荐着陆页
+   Frontend Logic: Vanilla JS + SSE Multi-Turn Stream + One-Click Apply & Cancel
    ========================================================================== */
 
-const API_BASE = ""; // 同源部署留空；若前后端分域部署改为 "https://api.your-domain.com"
+const API_BASE = "";
 
 const state = {
   clubs: [],
   applications: [],
-  activeView: "directory",
-  filterCategory: "",
+  filterCategory: "", // 默认未选择分类 -> 完整展示全部 127 个社团
   filterCampus: "",
   searchKeyword: "",
+  onlyEnrolled: false,
+  spotlightClubId: "",
   conversationId: "",
   currentTaskId: "",
   abortController: null,
@@ -25,16 +26,36 @@ const state = {
 };
 
 const STARTER_PROMPTS = [
-  "我是大一计算机系，在沙河校区，推荐能打机器人或算法比赛的社团",
-  "平时课业比较忙，推荐零基础友好、轻松社交的运动或兴趣社团",
-  "想找能参加公益支教或科技助老的志愿服务类社团",
+  "我是大一计算机系，在沙河校区，推荐能打机器人或算法竞赛的社团",
+  "平时专业课比较忙，推荐零基础友好、轻松交朋友的运动或桌游社团",
+  "想找能参加公益支教、科技助老或环保的志愿服务类社团",
+  "沙河校区有哪些喜欢音乐、吉他或乐队演出的文艺社团？",
 ];
 
-// DOM Elements
+// DOM References
 const clubsGridEl = document.getElementById("clubs-grid-container");
 const appsListEl = document.getElementById("applications-list-container");
 const navAppCountEl = document.getElementById("nav-app-count");
+const statTotalClubsEl = document.getElementById("stat-total-clubs");
+const statMyAppsEl = document.getElementById("stat-my-apps");
 const studentSummaryEl = document.getElementById("student-summary-label");
+const pavilionStatusEl = document.getElementById("pavilion-status-text");
+const resetFiltersBtn = document.getElementById("reset-filters-btn");
+const toggleEnrolledBtn = document.getElementById("toggle-enrolled-btn");
+
+const dossierStudentIdEl = document.getElementById("dossier-student-id");
+const dossierGradeMajorEl = document.getElementById("dossier-grade-major");
+const dossierCampusEl = document.getElementById("dossier-campus");
+const dossierFreeTimeEl = document.getElementById("dossier-free-time");
+const starterPromptsBoxEl = document.getElementById("starter-prompts-box");
+
+const slipCardEl = document.getElementById("serendipity-slip-card");
+const slipCodeLabelEl = document.getElementById("slip-code-label");
+const slipClubNameEl = document.getElementById("slip-club-name");
+const slipClubSummaryEl = document.getElementById("slip-club-summary");
+const slipClubMetaEl = document.getElementById("slip-club-meta");
+const slipClubActionsEl = document.getElementById("slip-club-actions");
+
 const chatMessagesEl = document.getElementById("chat-messages-list");
 const chatFormEl = document.getElementById("chat-composer-form");
 const chatInputEl = document.getElementById("chat-query-input");
@@ -49,7 +70,7 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastEl.classList.add("is-hidden");
-  }, 3200);
+  }, 3400);
 }
 
 function escapeHtml(raw) {
@@ -67,12 +88,21 @@ function formatSimpleMarkdown(text) {
     .replace(/\n/g, "<br />");
 }
 
+function formatSpecimenNo(clubId) {
+  const m = String(clubId || "").match(/(\d+)$/);
+  return m ? `NO.${m[1].padStart(3, "0")}` : String(clubId || "CLUB").toUpperCase();
+}
+
+function getApplicationRecord(clubId) {
+  return state.applications.find((item) => item.club_id === clubId) || null;
+}
+
 function isClubApplied(clubId) {
-  return state.applications.some((item) => item.club_id === clubId);
+  return Boolean(getApplicationRecord(clubId));
 }
 
 // ============================================================================
-// Data Fetching & State Sync
+// Data Fetching & Global UI Synchronization
 // ============================================================================
 
 async function loadClubsAndApplications() {
@@ -87,38 +117,158 @@ async function loadClubsAndApplications() {
     if (appsRes.ok) {
       state.applications = await appsRes.json();
     }
-    renderHeaderProfile();
+
+    if (!state.spotlightClubId && state.clubs.length > 0) {
+      pickRandomClubId();
+    }
+
+    renderPersonaAndStats();
+    updateCategoryCounts();
+    renderSerendipitySlip();
     renderClubsDirectory();
     renderApplicationsView();
-  } catch (err) {
-    showToast("连接后端服务失败，请确认 FastAPI 已启动");
+    refreshInlineChatCardButtons();
+  } catch (_) {
+    showToast("连接后端服务失败，请确认 FastAPI 服务正在运行");
   }
 }
 
-function renderHeaderProfile() {
+function renderPersonaAndStats() {
   const s = state.student;
-  studentSummaryEl.textContent = `${s.grade} · ${s.major}（${s.campus} | 学号 ${s.student_id}）`;
+  studentSummaryEl.textContent = `${s.grade} · ${s.major} · ${s.campus}`;
   navAppCountEl.textContent = String(state.applications.length);
+  statTotalClubsEl.textContent = String(state.clubs.length || 127);
+  statMyAppsEl.textContent = String(state.applications.length);
+
+  dossierStudentIdEl.textContent = s.student_id;
+  dossierGradeMajorEl.textContent = `${s.grade} · ${s.major}`;
+  dossierCampusEl.textContent = s.campus;
+  dossierFreeTimeEl.textContent = s.free_time || "未填写（随时可调）";
+}
+
+function updateCategoryCounts() {
+  const counts = {};
+  for (const club of state.clubs) {
+    counts[club.category] = (counts[club.category] || 0) + 1;
+  }
+  document.querySelectorAll("[data-count-for]").forEach((badge) => {
+    const cat = badge.getAttribute("data-count-for") || "";
+    badge.textContent = cat === "" ? String(state.clubs.length) : String(counts[cat] || 0);
+  });
 }
 
 // ============================================================================
-// Club Directory & Applications Rendering
+// Serendipity Specimen Slip (Random Club Draw in Hero)
 // ============================================================================
 
+function pickRandomClubId() {
+  if (state.clubs.length === 0) return "";
+  const candidates =
+    state.clubs.length > 1
+      ? state.clubs.filter((c) => c.club_id !== state.spotlightClubId)
+      : state.clubs;
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  state.spotlightClubId = chosen.club_id;
+  return chosen.club_id;
+}
+
+function renderSerendipitySlip() {
+  const club = state.clubs.find((c) => c.club_id === state.spotlightClubId) || state.clubs[0];
+  if (!club) return;
+
+  const applied = isClubApplied(club.club_id);
+  slipCodeLabelEl.textContent = `SPECIMEN ${formatSpecimenNo(club.club_id)} · 随机社团手气签`;
+  slipClubNameEl.textContent = club.name;
+  slipClubSummaryEl.textContent = club.summary;
+  slipClubMetaEl.textContent = `${club.category} · ${(club.campus || []).join(" / ")} · 余 ${club.remaining_quota} 名额`;
+
+  slipClubActionsEl.innerHTML = `
+    <button class="btn btn-outline btn-sm js-open-detail" data-club-id="${escapeHtml(club.club_id)}" type="button">
+      查看档案
+    </button>
+    ${
+      applied
+        ? `<button class="btn btn-cancel btn-sm js-cancel-apply" data-club-id="${escapeHtml(club.club_id)}" type="button">取消报名</button>`
+        : `<button class="btn btn-primary btn-sm js-quick-apply" data-club-id="${escapeHtml(club.club_id)}" type="button" ${
+            club.remaining_quota <= 0 ? "disabled" : ""
+          }>一键预报名</button>`
+    }
+  `;
+}
+
+function triggerRandomDraw(showNotification = false) {
+  if (state.clubs.length === 0) return;
+  slipCardEl.classList.add("is-spinning");
+  pickRandomClubId();
+  renderSerendipitySlip();
+  setTimeout(() => {
+    slipCardEl.classList.remove("is-spinning");
+  }, 220);
+
+  if (showNotification) {
+    const drawn = state.clubs.find((c) => c.club_id === state.spotlightClubId);
+    if (drawn) {
+      showToast(`随机抽中：${drawn.name}（${drawn.category}）`);
+    }
+  }
+}
+
+// ============================================================================
+// Unified Club Functional Zone Rendering (Shows ALL clubs when no category picked)
+// ============================================================================
+
+function syncCategoryPillHighlight() {
+  document.querySelectorAll("#category-filter-group .filter-pill").forEach((btn) => {
+    const cat = btn.getAttribute("data-category") || "";
+    btn.classList.toggle("is-active", cat === state.filterCategory);
+  });
+}
+
 function renderClubsDirectory() {
+  syncCategoryPillHighlight();
+
   const kw = state.searchKeyword.trim().toLowerCase();
+  const hasAnyFilter = Boolean(
+    state.filterCategory || state.filterCampus || kw || state.onlyEnrolled
+  );
+
+  resetFiltersBtn.classList.toggle("is-hidden", !hasAnyFilter);
+  toggleEnrolledBtn.classList.toggle("btn-primary", state.onlyEnrolled);
+  toggleEnrolledBtn.classList.toggle("btn-outline", !state.onlyEnrolled);
+
   const filtered = state.clubs.filter((club) => {
     if (state.filterCategory && club.category !== state.filterCategory) return false;
     if (state.filterCampus && !(club.campus || []).includes(state.filterCampus)) return false;
+    if (state.onlyEnrolled && !isClubApplied(club.club_id)) return false;
     if (kw) {
-      const hay = `${club.name} ${club.category} ${(club.tags || []).join(" ")} ${club.summary}`.toLowerCase();
+      const hay = `${club.club_id} ${club.name} ${club.category} ${(club.tags || []).join(" ")} ${club.summary}`.toLowerCase();
       if (!hay.includes(kw)) return false;
     }
     return true;
   });
 
+  // Update Status Summary Line
+  if (!hasAnyFilter) {
+    pavilionStatusEl.innerHTML = `未选择特定分类 · 当前完整展示全部 <strong>${filtered.length}</strong> 个北邮注册社团`;
+  } else {
+    const parts = [];
+    parts.push(state.filterCategory ? `分类「${escapeHtml(state.filterCategory)}」` : "全部分类");
+    if (state.filterCampus) parts.push(`校区「${escapeHtml(state.filterCampus)}」`);
+    if (state.onlyEnrolled) parts.push("仅已报名");
+    if (kw) parts.push(`关键词“${escapeHtml(state.searchKeyword.trim())}”`);
+    pavilionStatusEl.innerHTML = `${parts.join(" · ")} — 共匹配 <strong>${filtered.length}</strong> / ${state.clubs.length} 个社团`;
+  }
+
   if (filtered.length === 0) {
-    clubsGridEl.innerHTML = `<div style="grid-column:1/-1; padding:2rem; text-align:center; color:var(--ink-muted);">没有找到符合筛选条件的社团，试试在右侧向 AI 推荐顾问提问吧！</div>`;
+    clubsGridEl.innerHTML = `
+      <div class="application-empty">
+        <div style="font-weight:700; color:var(--ink-primary); margin-bottom:0.35rem;">没有找到符合当前筛选条件的社团</div>
+        <div style="font-size:0.85rem; margin-bottom:0.85rem;">你可以重置筛选查看全部 ${state.clubs.length} 个社团，或在上方「AI 社团同行顾问工作台」直接描述你的想法。</div>
+        <button id="empty-reset-btn" class="btn btn-outline btn-sm" type="button">显示全部社团</button>
+      </div>
+    `;
+    const emptyReset = document.getElementById("empty-reset-btn");
+    if (emptyReset) emptyReset.onclick = resetAllClubFilters;
     return;
   }
 
@@ -128,36 +278,64 @@ function renderClubsDirectory() {
       const tight = club.remaining_quota <= 8;
       const feeText = club.fee === 0 ? "免会费" : `${club.fee} 元/学期`;
       const beginnerText = club.beginner_friendly ? "零基础友好" : "需一定基础";
+      const displayTags = (club.tags || []).filter((t) => t !== club.category).slice(0, 4);
 
       return `
-        <article class="club-card" data-club-id="${escapeHtml(club.club_id)}">
+        <article class="club-card ${applied ? "is-enrolled" : ""}" data-club-id="${escapeHtml(club.club_id)}">
           <div>
             <div class="club-meta-top">
-              <span class="category-tag">${escapeHtml(club.category)}</span>
+              <div style="display:flex; align-items:center; gap:0.42rem;">
+                <span class="specimen-code">${escapeHtml(formatSpecimenNo(club.club_id))}</span>
+                <span class="category-tag">${escapeHtml(club.category)}</span>
+              </div>
               <span class="quota-label ${tight ? "is-tight" : ""}">
-                ${club.remaining_quota > 0 ? `余 ${club.remaining_quota} 名额` : "名额已满"}
+                ${club.remaining_quota > 0 ? `余 ${club.remaining_quota}` : "已满"}
               </span>
             </div>
-            <h2 class="club-title">${escapeHtml(club.name)}</h2>
+
+            <h3 class="club-title">${escapeHtml(club.name)}</h3>
             <p class="club-summary">${escapeHtml(club.summary)}</p>
+
+            ${
+              displayTags.length > 0
+                ? `<div class="club-tag-row">${displayTags
+                    .map((t) => `<span class="mini-tag">${escapeHtml(t)}</span>`)
+                    .join("")}</div>`
+                : ""
+            }
           </div>
 
           <div>
             <div class="club-facts">
-              <span>时间：${escapeHtml((club.slots || []).join("、"))}</span>
-              <span>校区：${escapeHtml((club.campus || []).join("/"))}</span>
+              <span>${escapeHtml((club.campus || []).join(" / "))}</span>
               <span>${beginnerText} · ${feeText}</span>
             </div>
-            <div class="club-actions" style="margin-top:0.75rem;">
-              <button class="btn btn-outline js-open-detail" data-club-id="${escapeHtml(club.club_id)}" type="button">
-                查看详情
+
+            <div class="club-actions">
+              <button class="btn btn-outline btn-sm js-open-detail" data-club-id="${escapeHtml(club.club_id)}" type="button">
+                查看档案
               </button>
+
               ${
                 applied
-                  ? `<button class="btn btn-applied" type="button" disabled>已投递报名</button>`
-                  : `<button class="btn btn-primary js-quick-apply" data-club-id="${escapeHtml(club.club_id)}" type="button" ${
-                      club.remaining_quota <= 0 ? "disabled" : ""
-                    }>一键预报名</button>`
+                  ? `
+                    <div class="applied-action-group">
+                      <span class="enrolled-badge">已预报名</span>
+                      <button class="btn btn-cancel btn-sm js-cancel-apply" data-club-id="${escapeHtml(club.club_id)}" type="button">
+                        取消报名
+                      </button>
+                    </div>
+                  `
+                  : `
+                    <button
+                      class="btn btn-primary btn-sm js-quick-apply"
+                      data-club-id="${escapeHtml(club.club_id)}"
+                      type="button"
+                      ${club.remaining_quota <= 0 ? "disabled" : ""}
+                    >
+                      一键预报名
+                    </button>
+                  `
               }
             </div>
           </div>
@@ -167,11 +345,26 @@ function renderClubsDirectory() {
     .join("");
 }
 
+function resetAllClubFilters() {
+  state.filterCategory = "";
+  state.filterCampus = "";
+  state.searchKeyword = "";
+  state.onlyEnrolled = false;
+  document.getElementById("campus-filter-select").value = "";
+  document.getElementById("club-search-input").value = "";
+  renderClubsDirectory();
+}
+
+// ============================================================================
+// My Applications Locker Rendering (With Direct Cancel Action)
+// ============================================================================
+
 function renderApplicationsView() {
   if (state.applications.length === 0) {
     appsListEl.innerHTML = `
-      <div class="application-row" style="justify-content:center; padding:2.2rem; color:var(--ink-muted);">
-        暂未投递任何社团。你可以在「社团广场」或右侧「AI 推荐卡片」中一键投递报名！
+      <div class="application-empty">
+        <div style="font-weight:700; color:var(--ink-primary); margin-bottom:0.3rem;">当前投递档案袋为空</div>
+        <div style="font-size:0.85rem;">你可以在上方「百团名录功能区」或「AI 同行顾问推荐卡片」中点击「一键预报名」，所有投递单都会汇总到这里并支持随时取消。</div>
       </div>
     `;
     return;
@@ -181,34 +374,51 @@ function renderApplicationsView() {
     .map((app) => {
       const club = state.clubs.find((c) => c.club_id === app.club_id);
       const clubName = club ? club.name : app.club_id;
+      const categoryText = club ? `${club.category} · ${(club.campus || []).join("/")}` : "";
       const fromAi = app.source === "dify_agent";
       const timeStr = new Date(app.created_at).toLocaleString("zh-CN", { hour12: false });
 
       return `
-        <div class="application-row">
+        <article class="application-row" data-app-no="${escapeHtml(app.application_no)}">
           <div>
-            <div style="display:flex; align-items:center; gap:0.55rem; margin-bottom:0.25rem;">
-              <strong style="font-size:1rem;">${escapeHtml(clubName)}</strong>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.35rem;">
+              <strong style="font-family:var(--font-serif); font-size:1.03rem;">${escapeHtml(clubName)}</strong>
               <span class="source-tag ${fromAi ? "from-ai" : "from-web"}">
-                ${fromAi ? "Dify 插件对话投递" : "网页门户投递"}
+                ${fromAi ? "Dify 智能体投递" : "网页名录投递"}
               </span>
             </div>
+            ${
+              categoryText
+                ? `<div style="font-size:0.78rem; color:var(--ink-muted); margin-bottom:0.28rem;">${escapeHtml(categoryText)}</div>`
+                : ""
+            }
             <div style="font-size:0.82rem; color:var(--ink-secondary);">
-              单号：<code>${escapeHtml(app.application_no)}</code> · 投递说明：${escapeHtml(app.reason || "个人兴趣匹配投递")}
+              单号：<code style="font-family:var(--font-mono);">${escapeHtml(app.application_no)}</code>
+            </div>
+            <div style="font-size:0.81rem; color:var(--ink-secondary); margin-top:0.18rem;">
+              报名备注：${escapeHtml(app.reason || "个人兴趣匹配投递")}
             </div>
           </div>
-          <div style="text-align:right; font-size:0.8rem; color:var(--ink-muted);">
-            <div style="color:var(--accent); font-weight:600;">待面试通知</div>
-            <div>${escapeHtml(timeStr)}</div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding-top:0.6rem; border-top:1px dashed var(--rule-hairline); flex-wrap:wrap;">
+            <span style="font-size:0.76rem; color:var(--ink-muted);">待面试通知 · ${escapeHtml(timeStr)}</span>
+            <div style="display:flex; gap:0.4rem;">
+              <button class="btn btn-outline btn-sm js-open-detail" data-club-id="${escapeHtml(app.club_id)}" type="button">
+                社团档案
+              </button>
+              <button class="btn btn-cancel btn-sm js-cancel-apply" data-club-id="${escapeHtml(app.club_id)}" type="button">
+                取消报名
+              </button>
+            </div>
           </div>
-        </div>
+        </article>
       `;
     })
     .join("");
 }
 
 // ============================================================================
-// Club Detail Modal & One-Click Apply
+// Club Detail Modal, One-Click Apply & One-Click Cancel
 // ============================================================================
 
 const clubModalBackdrop = document.getElementById("club-modal-backdrop");
@@ -218,26 +428,54 @@ const clubModalBody = document.getElementById("club-modal-body");
 function openClubDetailModal(clubId) {
   const club = state.clubs.find((c) => c.club_id === clubId);
   if (!club) return;
-  const applied = isClubApplied(club.club_id);
+  const appRecord = getApplicationRecord(club.club_id);
 
-  clubModalTitle.textContent = club.name;
+  clubModalTitle.textContent = `${club.name}（${formatSpecimenNo(club.club_id)}）`;
   clubModalBody.innerHTML = `
-    <div style="display:flex; flex-direction:column; gap:0.75rem; font-size:0.88rem;">
-      <div><strong>所属类别：</strong>${escapeHtml(club.category)}（${escapeHtml((club.campus || []).join(" / "))}）</div>
-      <div><strong>固定活动时段：</strong>${escapeHtml((club.slots || []).join("、"))}</div>
-      <div><strong>社团简介：</strong>${escapeHtml(club.summary)}</div>
-      <div><strong>往期荣誉：</strong>${escapeHtml(club.achievements || "校级优秀社团")}</div>
-      <div><strong>当前剩余名额：</strong><span style="color:var(--accent); font-weight:700;">${club.remaining_quota} 人</span></div>
+    <div style="display:flex; flex-direction:column; gap:0.8rem; font-size:0.89rem;">
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+        <span class="category-tag">${escapeHtml(club.category)}</span>
+        <span style="color:var(--ink-muted); font-size:0.82rem;">校区：${escapeHtml((club.campus || []).join(" / "))}</span>
+        <span style="color:var(--ink-muted); font-size:0.82rem;">· 活动时间：${escapeHtml((club.slots || []).join("、"))}</span>
+      </div>
+
+      <div style="line-height:1.72; color:var(--ink-primary); background:var(--paper-vellum); padding:0.85rem; border-radius:var(--radius-sm); border:1px solid var(--rule-hairline);">
+        ${escapeHtml(club.summary)}
+      </div>
+
       ${
-        applied
-          ? `<div style="padding:0.65rem; border-radius:6px; background:var(--accent-soft); color:var(--accent); font-weight:600;">你已成功投递该社团，可在顶部「我的招新投递」查看单号。</div>`
-          : `
-            <div class="form-field" style="margin-top:0.35rem;">
-              <label for="modal-apply-reason">填写一句简短报名说明（选填）：</label>
-              <input id="modal-apply-reason" class="input-control" type="text" placeholder="如：熟悉 Python，周六全天可参加集训" />
+        (club.tags || []).length > 0
+          ? `<div class="club-tag-row" style="margin-top:0;">${club.tags
+              .map((t) => `<span class="mini-tag">${escapeHtml(t)}</span>`)
+              .join("")}</div>`
+          : ""
+      }
+
+      <div style="display:flex; justify-content:space-between; font-size:0.83rem; color:var(--ink-secondary);">
+        <span>档案认证：${escapeHtml(club.achievements || "北京邮电大学注册学生社团")}</span>
+        <span>剩余名额：<strong style="color:var(--cypress);">${club.remaining_quota} 人</strong></span>
+      </div>
+
+      ${
+        appRecord
+          ? `
+            <div style="padding:0.8rem; border-radius:var(--radius-sm); background:var(--cypress-soft); color:var(--cypress); display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:700;">你已成功预报名该社团</div>
+                <div style="font-size:0.78rem; font-family:var(--font-mono);">单号：${escapeHtml(appRecord.application_no)}</div>
+              </div>
+              <button id="modal-cancel-apply-btn" class="btn btn-cancel btn-sm" type="button">
+                取消该预报名
+              </button>
             </div>
-            <div style="display:flex; justify-content:flex-end; margin-top:0.4rem;">
-              <button id="modal-confirm-apply-btn" class="btn btn-primary" data-club-id="${escapeHtml(club.club_id)}" type="button">
+          `
+          : `
+            <div class="form-field" style="margin-top:0.2rem;">
+              <label for="modal-apply-reason">填写简短报名说明（选填）：</label>
+              <input id="modal-apply-reason" class="input-control" type="text" placeholder="如：对社团方向很感兴趣，周末时间充裕可参与活动" />
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.25rem;">
+              <button id="modal-confirm-apply-btn" class="btn btn-primary" type="button" ${club.remaining_quota <= 0 ? "disabled" : ""}>
                 确认提交预报名
               </button>
             </div>
@@ -255,11 +493,19 @@ function openClubDetailModal(clubId) {
       clubModalBackdrop.classList.add("is-hidden");
     };
   }
+
+  const cancelBtn = document.getElementById("modal-cancel-apply-btn");
+  if (cancelBtn) {
+    cancelBtn.onclick = async () => {
+      await cancelClubApplication(club.club_id);
+      clubModalBackdrop.classList.add("is-hidden");
+    };
+  }
 }
 
 async function submitClubApplication(clubId, reasonText = "") {
   const club = state.clubs.find((c) => c.club_id === clubId);
-  const defaultReason = reasonText.trim() || `${state.student.grade}${state.student.major}学生在线预报名`;
+  const defaultReason = reasonText.trim() || `${state.student.grade}${state.student.major}同学在线预报名`;
 
   try {
     const res = await fetch(`${API_BASE}/api/clubs/apply`, {
@@ -273,20 +519,48 @@ async function submitClubApplication(clubId, reasonText = "") {
     });
     const data = await res.json();
     if (!res.ok) {
-      showToast(data.detail || "提交报名失败");
+      showToast(data.detail || "提交预报名失败");
       return;
     }
-    showToast(`报名成功！单号：${data.application_no}（${club ? club.name : clubId}）`);
+    showToast(`预报名成功！单号：${data.application_no}（${club ? club.name : clubId}）`);
     await loadClubsAndApplications();
-    refreshInlineChatCardButtons();
-  } catch (err) {
-    showToast("网络请求异常，请重试");
+  } catch (_) {
+    showToast("网络请求异常，请稍后重试");
+  }
+}
+
+async function cancelClubApplication(clubId) {
+  const club = state.clubs.find((c) => c.club_id === clubId);
+  try {
+    const res = await fetch(`${API_BASE}/api/clubs/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        club_id: clubId,
+        student_id: state.student.student_id,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.detail || "取消报名失败");
+      return;
+    }
+    showToast(data.message || `已取消【${club ? club.name : clubId}】的预报名，名额已释放`);
+    await loadClubsAndApplications();
+  } catch (_) {
+    showToast("网络请求异常，请稍后重试");
   }
 }
 
 // ============================================================================
-// AI Advisor Chat & Real SSE Stream Parser (Dify BFF Protocol)
+// AI Companion Studio & Multi-Turn SSE Stream (Dify Workflow / Chatflow)
 // ============================================================================
+
+function renderStarterPromptDispatches() {
+  starterPromptsBoxEl.innerHTML = STARTER_PROMPTS.map(
+    (p) => `<button class="starter-chip js-starter-prompt" type="button">${escapeHtml(p)}</button>`
+  ).join("");
+}
 
 function renderWelcomeChatMessage() {
   chatMessagesEl.innerHTML = "";
@@ -294,14 +568,9 @@ function renderWelcomeChatMessage() {
   row.className = "msg-row is-assistant";
   row.innerHTML = `
     <div class="msg-bubble">
-      <div>同学你好！我是接入 <strong>Dify + 课表冲突检测插件</strong> 的社团智能推荐顾问。</div>
-      <div style="margin-top:0.35rem; color:var(--ink-secondary); font-size:0.83rem;">
-        已自动识别你的登录画像：<strong>${escapeHtml(state.student.grade)} · ${escapeHtml(state.student.major)}（${escapeHtml(state.student.campus)}）</strong>。点击下方常见问题或直接输入你的需求：
-      </div>
-      <div class="starter-chips">
-        ${STARTER_PROMPTS.map(
-          (p) => `<button class="starter-chip js-starter-prompt" type="button">${escapeHtml(p)}</button>`
-        ).join("")}
+      <div>你好！我是北邮 <strong>社团同行站 AI 顾问</strong>，已连通全校 127 个注册社团知识库与多轮推荐工作流。</div>
+      <div style="margin-top:0.38rem; color:var(--ink-secondary); font-size:0.83rem;">
+        当前带入画像：<strong>${escapeHtml(state.student.grade)} · ${escapeHtml(state.student.major)}（${escapeHtml(state.student.campus)}）</strong>。你可以直接提问、多轮追问对比，或在推荐卡片上直接报名与取消报名。
       </div>
     </div>
   `;
@@ -319,7 +588,6 @@ function extractClubCardsFence(rawAnswer) {
       cards = [];
     }
   }
-  // Remove complete or in-progress ```club-cards fence from displayed prose
   const cleanProse = rawAnswer.replace(/```club-cards[\s\S]*$/, "").trim();
   return { cleanProse, cards };
 }
@@ -333,24 +601,20 @@ function buildInlineCardsHtml(cards) {
       const quotaText = liveClub ? `余 ${liveClub.remaining_quota} 名额` : c.quota_status || "招新中";
 
       return `
-        <div class="inline-rec-card">
+        <div class="inline-rec-card" data-inline-club-id="${escapeHtml(c.club_id)}">
           <div class="inline-rec-info">
             <div class="inline-rec-name">${escapeHtml(c.name)}</div>
             <div class="inline-rec-sub">
-              <span class="match-score">匹配度 ${escapeHtml(c.match)}%</span> · ${escapeHtml(c.category || "")} · ${escapeHtml(quotaText)}
+              <span class="match-score">匹配度 ${escapeHtml(c.match || 92)}%</span> · ${escapeHtml(c.category || "北邮社团")} · ${escapeHtml(quotaText)}
             </div>
           </div>
           <div style="display:flex; gap:0.35rem; flex-shrink:0;">
-            <button class="btn btn-outline js-open-detail" style="padding:0.3rem 0.55rem; font-size:0.76rem;" data-club-id="${escapeHtml(c.club_id)}" type="button">详情</button>
-            <button
-              class="btn ${applied ? "btn-applied" : "btn-primary"} js-inline-apply"
-              style="padding:0.3rem 0.6rem; font-size:0.76rem;"
-              data-club-id="${escapeHtml(c.club_id)}"
-              type="button"
-              ${applied ? "disabled" : ""}
-            >
-              ${applied ? "已报名" : "一键报名"}
-            </button>
+            <button class="btn btn-outline btn-sm js-open-detail" data-club-id="${escapeHtml(c.club_id)}" type="button">档案</button>
+            ${
+              applied
+                ? `<button class="btn btn-cancel btn-sm js-inline-toggle js-cancel-apply" data-club-id="${escapeHtml(c.club_id)}" type="button">取消报名</button>`
+                : `<button class="btn btn-primary btn-sm js-inline-toggle js-inline-apply" data-club-id="${escapeHtml(c.club_id)}" type="button">一键报名</button>`
+            }
           </div>
         </div>
       `;
@@ -359,12 +623,14 @@ function buildInlineCardsHtml(cards) {
 }
 
 function refreshInlineChatCardButtons() {
-  document.querySelectorAll(".js-inline-apply").forEach((btn) => {
+  document.querySelectorAll(".js-inline-toggle").forEach((btn) => {
     const cid = btn.getAttribute("data-club-id");
     if (isClubApplied(cid)) {
-      btn.textContent = "已报名";
-      btn.className = "btn btn-applied js-inline-apply";
-      btn.disabled = true;
+      btn.textContent = "取消报名";
+      btn.className = "btn btn-cancel btn-sm js-inline-toggle js-cancel-apply";
+    } else {
+      btn.textContent = "一键报名";
+      btn.className = "btn btn-primary btn-sm js-inline-toggle js-inline-apply";
     }
   });
 }
@@ -373,18 +639,18 @@ async function sendChatQuery(queryText) {
   const query = queryText.trim();
   if (!query || state.abortController) return;
 
-  // 1. Append User Message
+  document.getElementById("ai-concierge-section").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
   const userRow = document.createElement("div");
   userRow.className = "msg-row is-user";
   userRow.innerHTML = `<div class="msg-bubble">${escapeHtml(query)}</div>`;
   chatMessagesEl.appendChild(userRow);
 
-  // 2. Append Assistant Streaming Container
   const botRow = document.createElement("div");
   botRow.className = "msg-row is-assistant";
   botRow.innerHTML = `
     <div class="thought-trace is-hidden"></div>
-    <div class="msg-bubble">正在连接 Dify 智能体分析中…</div>
+    <div class="msg-bubble">正在检索北邮 127 社团知识库并匹配中…</div>
     <div class="inline-rec-list"></div>
     <div class="msg-feedback-bar is-hidden"></div>
   `;
@@ -437,8 +703,7 @@ async function sendChatQuery(queryText) {
 
       for (const rawLine of lines) {
         const line = rawLine.trim();
-        if (!line || line.startsWith("event:")) continue;
-        if (!line.startsWith("data:")) continue;
+        if (!line || line.startsWith("event:") || !line.startsWith("data:")) continue;
 
         let evt;
         try {
@@ -454,13 +719,12 @@ async function sendChatQuery(queryText) {
         if (evt.event === "agent_thought" && (evt.tool || evt.thought)) {
           thoughtEl.classList.remove("is-hidden");
           thoughtEl.textContent = evt.tool
-            ? `已调用工具 ${evt.tool}：${evt.thought || "正在核验社团课表与实时名额…"}`
+            ? `已调用工具 ${evt.tool}：${evt.thought || "正在核验社团档案与实时名额…"}`
             : evt.thought;
         } else if (evt.event === "agent_message") {
           hasAgentChunks = true;
           fullAnswer += evt.answer || "";
         } else if (evt.event === "message") {
-          // Dify 新版 Agent 在收尾时可能下发一条完整重复的 message 事件；仅在 Chatflow 模式下追加
           if (!hasAgentChunks) {
             fullAnswer += evt.answer || "";
           }
@@ -479,11 +743,10 @@ async function sendChatQuery(queryText) {
       }
     }
 
-    // Stream completed: render 👍/👎 feedback controls & reload club quotas in case Agent applied via tool
     if (finalMessageId) {
       feedbackBarEl.classList.remove("is-hidden");
       feedbackBarEl.innerHTML = `
-        <span>推荐有帮助吗？</span>
+        <span>本次推荐有帮助吗？</span>
         <button class="feedback-btn js-feedback" data-msg-id="${escapeHtml(finalMessageId)}" data-rating="like" type="button">有帮助</button>
         <button class="feedback-btn js-feedback" data-msg-id="${escapeHtml(finalMessageId)}" data-rating="dislike" type="button">不够准</button>
       `;
@@ -504,30 +767,33 @@ async function sendChatQuery(queryText) {
 }
 
 // ============================================================================
-// Event Listeners & Initialization
+// Event Bindings & Boot
 // ============================================================================
 
-document.getElementById("nav-tab-directory").onclick = (e) => {
-  e.currentTarget.classList.add("is-active");
-  document.getElementById("nav-tab-applications").classList.remove("is-active");
-  document.getElementById("view-directory").classList.remove("is-hidden");
-  document.getElementById("view-applications").classList.add("is-hidden");
+document.getElementById("hero-cta-ai-btn").onclick = () => {
+  document.getElementById("ai-concierge-section").scrollIntoView({ behavior: "smooth" });
+  setTimeout(() => chatInputEl.focus(), 350);
 };
 
-document.getElementById("nav-tab-applications").onclick = (e) => {
-  e.currentTarget.classList.add("is-active");
-  document.getElementById("nav-tab-directory").classList.remove("is-active");
-  document.getElementById("view-applications").classList.remove("is-hidden");
-  document.getElementById("view-directory").classList.add("is-hidden");
-  loadClubsAndApplications();
+document.getElementById("hero-random-draw-btn").onclick = () => {
+  triggerRandomDraw(true);
+  slipCardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
 };
 
+document.getElementById("redraw-specimen-btn").onclick = () => {
+  triggerRandomDraw(false);
+};
+
+// Category Filter Group:
+// - Default unselected ("") shows ALL 127 clubs
+// - Clicking a category filters to that category
+// - Clicking an already-selected category deselects back to "" (ALL clubs)
 document.getElementById("category-filter-group").addEventListener("click", (e) => {
   const pill = e.target.closest(".filter-pill");
   if (!pill) return;
-  document.querySelectorAll("#category-filter-group .filter-pill").forEach((b) => b.classList.remove("is-active"));
-  pill.classList.add("is-active");
-  state.filterCategory = pill.getAttribute("data-category") || "";
+  const clickedCat = pill.getAttribute("data-category") || "";
+  state.filterCategory =
+    clickedCat !== "" && state.filterCategory === clickedCat ? "" : clickedCat;
   renderClubsDirectory();
 });
 
@@ -541,10 +807,24 @@ document.getElementById("club-search-input").oninput = (e) => {
   renderClubsDirectory();
 };
 
+toggleEnrolledBtn.onclick = () => {
+  state.onlyEnrolled = !state.onlyEnrolled;
+  renderClubsDirectory();
+};
+
+resetFiltersBtn.onclick = resetAllClubFilters;
+
+// Global Delegated Actions (Detail / Apply / Cancel / Starter Prompt / Feedback)
 document.body.addEventListener("click", (e) => {
   const detailBtn = e.target.closest(".js-open-detail");
   if (detailBtn) {
     openClubDetailModal(detailBtn.getAttribute("data-club-id"));
+    return;
+  }
+
+  const cancelBtn = e.target.closest(".js-cancel-apply");
+  if (cancelBtn) {
+    cancelClubApplication(cancelBtn.getAttribute("data-club-id"));
     return;
   }
 
@@ -570,29 +850,46 @@ document.body.addEventListener("click", (e) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message_id: msgId, rating, student_id: state.student.student_id }),
-    });
-    showToast("感谢反馈！已回传至 Dify 标注后台");
+    }).catch(() => {});
+    showToast("感谢反馈！已同步记录");
   }
 });
 
-document.getElementById("close-club-modal-btn").onclick = () => {
-  clubModalBackdrop.classList.add("is-hidden");
-};
-
-// Profile Modal
+// Modal Close Controls
 const profileBackdrop = document.getElementById("profile-modal-backdrop");
-document.getElementById("edit-profile-btn").onclick = () => {
+
+function openProfileModal() {
   document.getElementById("profile-student-id").value = state.student.student_id;
   document.getElementById("profile-grade").value = state.student.grade;
   document.getElementById("profile-major").value = state.student.major;
   document.getElementById("profile-campus").value = state.student.campus;
   document.getElementById("profile-free-time").value = state.student.free_time;
   profileBackdrop.classList.remove("is-hidden");
+}
+
+document.getElementById("edit-profile-btn").onclick = openProfileModal;
+document.getElementById("dossier-edit-profile-btn").onclick = openProfileModal;
+
+document.getElementById("close-club-modal-btn").onclick = () => {
+  clubModalBackdrop.classList.add("is-hidden");
 };
 
 document.getElementById("close-profile-modal-btn").onclick = () => {
   profileBackdrop.classList.add("is-hidden");
 };
+
+[clubModalBackdrop, profileBackdrop].forEach((backdrop) => {
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) backdrop.classList.add("is-hidden");
+  });
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    clubModalBackdrop.classList.add("is-hidden");
+    profileBackdrop.classList.add("is-hidden");
+  }
+});
 
 document.getElementById("profile-edit-form").onsubmit = async (e) => {
   e.preventDefault();
@@ -607,7 +904,7 @@ document.getElementById("profile-edit-form").onsubmit = async (e) => {
   state.conversationId = "";
   await loadClubsAndApplications();
   renderWelcomeChatMessage();
-  showToast("学生画像已更新，下一轮对话将自动同步给 Dify");
+  showToast("学生匹配画像已更新，下一轮提问将自动同步至 Dify");
 };
 
 // Chat Composer & Stop
@@ -623,11 +920,12 @@ chatInputEl.addEventListener("keydown", (e) => {
   }
 });
 
-chatStopBtn.onclick = async () => {
+chatStopBtn.onclick = () => {
   if (state.currentTaskId) {
-    fetch(`${API_BASE}/api/ai/chat-stop/${encodeURIComponent(state.currentTaskId)}?student_id=${encodeURIComponent(state.student.student_id)}`, {
-      method: "POST",
-    }).catch(() => {});
+    fetch(
+      `${API_BASE}/api/ai/chat-stop/${encodeURIComponent(state.currentTaskId)}?student_id=${encodeURIComponent(state.student.student_id)}`,
+      { method: "POST" }
+    ).catch(() => {});
   }
   if (state.abortController) {
     state.abortController.abort();
@@ -637,8 +935,10 @@ chatStopBtn.onclick = async () => {
 document.getElementById("new-chat-btn").onclick = () => {
   state.conversationId = "";
   renderWelcomeChatMessage();
+  showToast("已开启全新多轮对话上下文");
 };
 
-// Boot
-loadClubsAndApplications();
+// Initialize Application
+renderStarterPromptDispatches();
 renderWelcomeChatMessage();
+loadClubsAndApplications();

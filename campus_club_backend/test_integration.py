@@ -60,6 +60,20 @@ def run_tests() -> None:
         assert len(my_apps) == 1
         assert my_apps[0]["source"] == "dify_agent"
 
+        # 4b. Web 前端取消该社团预报名 -> 释放回补名额 + 报名记录清空 + 重复取消返回 404
+        r_cancel = client.post(
+            "/api/clubs/cancel",
+            json={"club_id": "bupt_club_010", "student_id": "20260188"},
+        )
+        assert r_cancel.status_code == 200, r_cancel.text
+        cancel_data = r_cancel.json()
+        assert cancel_data["status"] == "cancelled"
+        assert cancel_data["remaining_quota"] == initial_quota
+        assert client.get("/api/students/20260188/applications").json() == []
+
+        r_cancel_again = client.delete("/api/students/20260188/applications/bupt_club_010")
+        assert r_cancel_again.status_code == 404
+
         # 5. Web 前端调用 BFF SSE 流式推荐接口并自动持久化会话
         with client.stream(
             "POST",

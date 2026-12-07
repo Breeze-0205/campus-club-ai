@@ -5,8 +5,16 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import SessionLocal, get_db
 from app.models import Club, ClubApplication
-from app.routers.dify_tools import submit_application_core
-from app.schemas import ApplicationRecordOut, ClubApplyIn, ClubApplyOut, ClubCreateOrUpdateIn, ClubDetailOut
+from app.routers.dify_tools import cancel_application_core, submit_application_core
+from app.schemas import (
+    ApplicationRecordOut,
+    ClubApplyIn,
+    ClubApplyOut,
+    ClubCancelIn,
+    ClubCancelOut,
+    ClubCreateOrUpdateIn,
+    ClubDetailOut,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -99,6 +107,20 @@ def get_web_club_detail(club_id: str, db: Session = Depends(get_db)) -> ClubDeta
 @router.post("/clubs/apply", response_model=ClubApplyOut, summary="Web 前端点击推荐卡片上的「一键报名」按钮")
 def apply_club_from_web(payload: ClubApplyIn, db: Session = Depends(get_db)) -> ClubApplyOut:
     return submit_application_core(db=db, payload=payload, source="web_portal")
+
+
+@router.post("/clubs/cancel", response_model=ClubCancelOut, summary="Web 前端取消社团预报名并自动回补名额")
+def cancel_club_from_web(payload: ClubCancelIn, db: Session = Depends(get_db)) -> ClubCancelOut:
+    return cancel_application_core(db=db, club_id=payload.club_id, student_id=payload.student_id)
+
+
+@router.delete(
+    "/students/{student_id}/applications/{club_id}",
+    response_model=ClubCancelOut,
+    summary="个人中心按学生学号与社团 ID 撤回预报名记录",
+)
+def delete_student_application(student_id: str, club_id: str, db: Session = Depends(get_db)) -> ClubCancelOut:
+    return cancel_application_core(db=db, club_id=club_id, student_id=student_id)
 
 
 @router.get(
