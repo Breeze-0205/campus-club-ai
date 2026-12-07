@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>社团名录与分类检索 · 社团同行站 · 北京邮电大学</title>
+  <meta name="description" content="北京邮电大学 127 个注册学生社团独立分类检索与预报名界面：未选分类默认完整显示全部社团，支持按 6 大门类、校区筛选与随时一键预报名或取消报名。" />
+  <link rel="stylesheet" href="./index.css" />
+</head>
+<body data-page="clubs">
+  <!-- 1. Editorial Masthead -->
+  <header class="site-masthead" id="top">
+    <div class="masthead-inner">
+      <a href="./index.html" class="brand-lockup" aria-label="返回社团同行站着陆页首页">
+        <span class="orbital-emblem" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="8.5" stroke-opacity="0.45" />
+            <path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <div>
+          <div class="brand-name">社团同行站</div>
+          <div class="brand-sub">BUPT CLUB DIRECTORY · 127 CLUBS</div>
+        </div>
+      </a>
+
+      <nav class="masthead-nav" aria-label="页面导航">
+        <a href="./index.html" class="nav-link" id="nav-link-back-home">← 返回首页</a>
+        <a href="./index.html#ai-concierge-section" class="nav-link" id="nav-link-go-ai">AI 同行顾问</a>
+        <a href="./clubs.html" class="nav-link is-current" id="nav-link-clubs-active">社团名录</a>
+        <button id="open-apps-modal-btn" class="nav-link is-passbook" type="button">
+          招新投递凭证
+          <span id="nav-app-count" class="count-orb">0</span>
+        </button>
+      </nav>
+
+      <div>
+        <button id="edit-profile-btn" class="persona-chip" type="button">
+          <span class="persona-dot" aria-hidden="true"></span>
+          <span id="student-summary-label">大一 · 计算机科学与技术 · 沙河校区</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Dedicated Club Directory & Category Filtering Interface -->
+    <section class="directory-hero-bar" aria-labelledby="directory-main-heading">
+      <div class="page-shell">
+        <div class="directory-top-nav">
+          <a href="./index.html" class="btn btn-outline btn-sm">← 返回着陆页首页</a>
+        </div>
+        <div class="section-header-bar" style="margin-bottom:0.5rem;">
+          <div>
+            <div class="section-kicker">BUPT REGISTERED CLUBS PAVILION</div>
+            <h1 id="directory-main-heading" class="section-heading">百团名录 · 社团分类总览与预报名</h1>
+            <p class="section-note">全校 127 个注册社团与 6 大门类统一归集于此：未选择分类时默认展示全部社团；点击任一分类按门类筛选，再次点击已选分类即可恢复展示全部。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="clubs-pavilion-section" class="pavilion-section" style="padding-top:0.5rem;" aria-label="社团分类筛选与列表">
+      <div class="page-shell">
+        <div class="pavilion-container">
+          <div class="pavilion-toolbar">
+            <!-- 6 Established Categories + Default All (Unselected Category) -->
+            <div id="category-filter-group" class="category-rail" role="group" aria-label="按社团分类筛选">
+              <button class="filter-pill is-active" data-category="" type="button">
+                全部社团 <span class="pill-count" data-count-for="">127</span>
+              </button>
+              <button class="filter-pill" data-category="科技学术" type="button">
+                科技学术 <span class="pill-count" data-count-for="科技学术">0</span>
+              </button>
+              <button class="filter-pill" data-category="体育运动" type="button">
+                体育运动 <span class="pill-count" data-count-for="体育运动">0</span>
+              </button>
+              <button class="filter-pill" data-category="文艺展演" type="button">
+                文艺展演 <span class="pill-count" data-count-for="文艺展演">0</span>
+              </button>
+              <button class="filter-pill" data-category="兴趣社交" type="button">
+                兴趣社交 <span class="pill-count" data-count-for="兴趣社交">0</span>
+              </button>
+              <button class="filter-pill" data-category="公益志愿" type="button">
+                公益志愿 <span class="pill-count" data-count-for="公益志愿">0</span>
+              </button>
+              <button class="filter-pill" data-category="思想实践" type="button">
+                思想实践 <span class="pill-count" data-count-for="思想实践">0</span>
+              </button>
+            </div>
+
+            <div class="pavilion-subbar">
+              <div id="pavilion-status-text" class="pavilion-status" aria-live="polite">
+                未选择特定分类 · 当前完整展示全部 <strong>127</strong> 个北邮注册社团
+              </div>
+
+              <div class="filter-controls-right">
+                <button id="toggle-enrolled-btn" class="btn btn-outline btn-sm" type="button">
+                  仅看已报名
+                </button>
+                <select id="campus-filter-select" class="select-control" aria-label="按校区筛选">
+                  <option value="">全部校区</option>
+                  <option value="沙河校区">沙河校区</option>
+                  <option value="西土城路校区">西土城路校区</option>
+                </select>
+                <input
+                  id="club-search-input"
+                  class="input-control search-input-wide"
+                  type="search"
+                  placeholder="搜索社团名称、简介或关键词…"
+                  aria-label="搜索社团"
+                />
+                <button id="reset-filters-btn" class="btn btn-outline btn-sm is-hidden" type="button">
+                  重置筛选
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="clubs-grid-container" class="clubs-grid" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-colophon">
+    <div class="page-shell colophon-inner">
+      <div>社团同行站 · 北京邮电大学兴趣、时间与社交匹配推荐系统</div>
+      <div style="display:flex; gap:0.5rem;">
+        <a href="./index.html" class="btn btn-outline btn-sm">← 返回着陆页</a>
+        <a href="#top" class="btn btn-outline btn-sm">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal 1: Club Detail, Apply & Cancel -->
+  <div id="club-modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="club-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="club-modal-title" class="modal-title">社团详情与预报名</h2>
+        <button id="close-club-modal-btn" class="btn btn-outline btn-sm" type="button">关闭</button>
+      </div>
+      <div id="club-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Edit Student Persona -->
+  <div id="profile-modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="profile-modal-title" class="modal-title">编辑学生匹配画像</h2>
+        <button id="close-profile-modal-btn" class="btn btn-outline btn-sm" type="button">关闭</button>
+      </div>
+      <form id="profile-edit-form">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="profile-student-id">学号（投递凭证唯一标识）</label>
+            <input id="profile-student-id" class="input-control" type="text" required />
+          </div>
+          <div class="form-field">
+            <label for="profile-grade">年级</label>
+            <input id="profile-grade" class="input-control" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="profile-major">专业</label>
+            <input id="profile-major" class="input-control" type="text" />
+          </div>
+          <div class="form-field">
+            <label for="profile-campus">所在校区</label>
+            <select id="profile-campus" class="select-control">
+              <option value="沙河校区">沙河校区</option>
+              <option value="西土城路校区">西土城路校区</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="profile-free-time">每周空闲时段</label>
+            <input id="profile-free-time" class="input-control" type="text" placeholder="如：周六全天, 周日晚" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+          <button class="btn btn-primary" type="submit">保存画像</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: My Enrollment Passbook Drawer on Clubs Page -->
+  <div id="apps-modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="apps-modal-title">
+    <div class="modal-card is-wide">
+      <div class="modal-header">
+        <h2 id="apps-modal-title" class="modal-title">我的招新投递凭证存根</h2>
+        <button id="close-apps-modal-btn" class="btn btn-outline btn-sm" type="button">关闭</button>
+      </div>
+      <div id="applications-list-container" class="applications-list" style="grid-template-columns:1fr;"></div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="toast-container is-hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
